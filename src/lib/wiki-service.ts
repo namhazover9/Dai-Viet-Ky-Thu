@@ -51,7 +51,11 @@ export async function getHomePageData() {
   const [heroCards, eras, homeProducts, featuredEvents, totalArticles] =
     await Promise.all([
       prisma.article.findMany({
-        where: { status: "PUBLISHED", isHeroCard: true },
+        where: {
+          status: "PUBLISHED",
+          entityType: "PERSON",
+          isHeroCard: true,
+        },
         include: { era: true },
         orderBy: { heroOrder: "asc" },
       }),

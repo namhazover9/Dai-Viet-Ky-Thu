@@ -283,7 +283,257 @@ Dưới triều vua [[Lê Thánh Tông]] (1460–1497), Đại Việt đạt t�
 Năm 1527, [[Mạc Đăng Dung]] lập ra vương triều Mạc tại Đông Kinh, dẫn tới cục diện Nam – Bắc triều, tiếp nối bởi hơn hai thế kỷ vua Lê – chúa Trịnh ở Đàng Ngoài và chúa Nguyễn mở cõi phương Nam.`,
     },
 
-    // --- 6 NHÂN VẬT HERO SHOW-UP CARDS + TRẦN HƯNG ĐẠO + NGÔ QUYỀN ---
+    // --- 14 NHÂN VẬT HERO 3D COVERFLOW SLIDE (ĐÚNG THỨ TỰ ƯU TIÊN) ---
+    {
+      slug: "ho-chi-minh",
+      entityType: "PERSON",
+      eraSlug: "viet-nam-hien-dai",
+      subCategory: "HOANG_DE",
+      title: "Chủ tịch Hồ Chí Minh",
+      subtitle: "Nguyễn Ái Quốc • Anh hùng Giải phóng Dân tộc • Danh nhân Văn hóa Thế giới (1890 – 1969)",
+      summary: "Vị lãnh tụ vĩ đại của dân tộc Việt Nam, người sáng lập nước Việt Nam Dân chủ Cộng hòa, đọc bản Tuyên ngôn Độc lập ngày 2/9/1945 mở ra kỷ nguyên độc lập, tự do cho Việt Nam hiện đại.",
+      displayDate: "1890 – 1969",
+      startYear: 1890,
+      endYear: 1969,
+      thumbnailUrl: "/images/hochiminh.jpg",
+      cardImageUrl: "/images/hochiminh.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
+      isFeatured: true,
+      infobox: {
+        ten_that: "Nguyễn Sinh Cung (Nguyễn Tất Thành)",
+        tuc_hieu: "Nguyễn Ái Quốc • Chủ tịch Hồ Chí Minh",
+        trieu_dai: "Việt Nam Hiện Đại",
+        nam_sinh: "19 tháng 5 năm 1890 (Kim Liên, Nam Đàn, Nghệ An)",
+        nam_mat: "2 tháng 9 năm 1969 (Hà Nội)",
+        chuc_vu: "Chủ tịch nước Việt Nam Dân chủ Cộng hòa",
+        tac_pham: ["Tuyên ngôn Độc lập (1945)", "Nhật ký trong tù", "Đường Kách mệnh"],
+      },
+      sources: [
+        "Viện Hồ Chí Minh, Hồ Chí Minh Toàn Tập.",
+        "Nghị quyết UNESCO 24C/18.65 năm 1987 vinh danh Danh nhân Văn hóa Thế giới.",
+      ],
+      aliases: ["Hồ Chí Minh", "Nguyễn Ái Quốc", "Bác Hồ", "Nguyễn Tất Thành"],
+      contentMd: `## 1. Hành trình tìm đường cứu nước (1911 – 1941)
+Ngày 5/6/1911, từ bến cảng Nhà Rồng (Sài Gòn), người thanh niên Nguyễn Tất Thành ra đi tìm đường cứu nước, đi qua nhiều châu lục và hoạt động sôi nổi tại Pháp với tên gọi Nguyễn Ái Quốc. Năm 1941, Người trở về Tổ quốc tại Pác Bó (Cao Bằng) trực tiếp lãnh đạo phong trào giải phóng dân tộc.
+
+## 2. Cách mạng Tháng Tám và Tuyên ngôn Độc lập (1945)
+Tháng 8 năm 1945, Người lãnh đạo nhân dân làm nên [[Cách mạng Tháng Tám & Tuyên ngôn Độc lập (1945)]], khai sinh nước Việt Nam mới ngày 2/9/1945 tại Quảng trường Ba Đình, sau đó lãnh đạo toàn dân giành thắng lợi lịch sử Điện Biên Phủ năm 1954.
+
+## 3. Di sản tư tưởng và văn hóa
+Tư tưởng "Không có gì quý hơn độc lập, tự do" cùng phong cách đạo đức giản dị của Chủ tịch Hồ Chí Minh đã trở thành biểu tượng bất diệt của tinh thần Việt Nam trong thời đại mới.`,
+    },
+    {
+      slug: "nguyen-phu-trong",
+      entityType: "PERSON",
+      eraSlug: "viet-nam-hien-dai",
+      subCategory: "VAN_THAN",
+      title: "Tổng Bí thư Nguyễn Phú Trọng",
+      subtitle: "Nhà lãnh đạo kiên định công cuộc chỉnh đốn Đảng & ngoại giao Cây tre Việt Nam (1944 – 2024)",
+      summary: "Tổng Bí thư Ban Chấp hành Trung ương Đảng Cộng sản Việt Nam (2011–2024), Chủ tịch nước (2018–2021), nhà lý luận chính trị sâu sắc gắn liền với dấu ấn phòng chống tham nhũng và đường lối đối ngoại bản sắc.",
+      displayDate: "1944 – 2024",
+      startYear: 1944,
+      endYear: 2024,
+      thumbnailUrl: "/images/nguyenphutrong.jpg",
+      cardImageUrl: "/images/nguyenphutrong.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
+      isFeatured: true,
+      infobox: {
+        ten_that: "Nguyễn Phú Trọng",
+        trieu_dai: "Việt Nam Hiện Đại (Thời kỳ Đổi Mới & Hội nhập)",
+        nam_sinh: "14 tháng 4 năm 1944 (Đông Hội, Đông Anh, Hà Nội)",
+        nam_mat: "19 tháng 7 năm 2024 (Hà Nội)",
+        chuc_vu: "Tổng Bí thư (2011–2024), Chủ tịch nước (2018–2021), Chủ tịch Quốc hội (2006–2011)",
+        tac_pham: ["Kiên quyết, kiên trì đấu tranh phòng, chống tham nhũng, tiêu cực", "Xây dựng và phát triển nền đối ngoại, ngoại giao Việt Nam đậm đà bản sắc 'cây tre Việt Nam'"],
+      },
+      sources: [
+        "Cổng thông tin điện tử Chính phủ & NXB Chính trị Quốc gia Sự thật.",
+      ],
+      aliases: ["Nguyễn Phú Trọng", "Tổng Bí thư Nguyễn Phú Trọng"],
+      contentMd: `## 1. Nhà lý luận xuất thân từ quê hương Đông Anh
+Sinh năm 1944 tại xã Đông Hội, huyện Đông Anh (Hà Nội), ông tốt nghiệp ngành Ngữ văn Đại học Tổng hợp Hà Nội và có nhiều năm nghiên cứu lý luận tại Tạp chí Cộng sản trước khi đảm nhiệm các trọng trách Bí thư Thành ủy Hà Nội, Chủ tịch Quốc hội, Tổng Bí thư và Chủ tịch nước.
+
+## 2. Dấu ấn Ngoại giao Cây tre và Xây dựng đất nước
+Trong hơn một thập kỷ đứng đầu Đảng, ông để lại dấu ấn sâu đậm với công cuộc phòng chống tham nhũng "không có vùng cấm", giữ vững ổn định phát triển kinh tế và định hình trường phái đối ngoại "Cây tre Việt Nam" — gốc vững, thân chắc, cành uyển chuyển, nâng tầm vị thế quốc tế của Việt Nam đương đại.`,
+    },
+    {
+      slug: "ly-cong-uan",
+      entityType: "PERSON",
+      eraSlug: "nha-ly",
+      subCategory: "HOANG_DE",
+      title: "Lý Thái Tổ (Lý Công Uẩn)",
+      subtitle: "李太祖 • Hoàng đế khai sáng Vương triều Lý & Kinh đô Thăng Long (974 – 1028)",
+      summary: "Vị hoàng đế sáng lập Nhà Lý năm 1009, người ban hành bản Chiếu dời đô bất hủ năm 1010 chuyển kinh đô từ Hoa Lư ra thành Đại La và đặt tên là Thăng Long — mở ra kỷ nguyên văn hiến Đại Việt.",
+      displayDate: "974 – 1028",
+      startYear: 974,
+      endYear: 1028,
+      thumbnailUrl: "/images/lyconguan.jpg",
+      cardImageUrl: "/images/lyconguan.jpg",
+      isHeroCard: true,
+      heroOrder: 5,
+      isFeatured: true,
+      infobox: {
+        ten_that: "Lý Công Uẩn",
+        tuc_hieu: "Lý Thái Tổ",
+        nien_hieu: "Thuận Thiên (1010 – 1028)",
+        trieu_dai: "Nhà Lý (Khai triều)",
+        nam_sinh: "8 tháng 3 năm 974 (Cổ Pháp, Từ Sơn, Bắc Ninh)",
+        nam_mat: "31 tháng 3 năm 1028 (Thăng Long)",
+        chuc_vu: "Hoàng đế Đại Cồ Việt",
+        tac_pham: ["Thiên Đô Chiếu (Chiếu dời đô năm 1010)"],
+      },
+      sources: [
+        "Ngô Sĩ Liên, Đại Việt Sử Ký Toàn Thư — Bản Kỷ Quyển II.",
+      ],
+      aliases: ["Lý Công Uẩn", "Lý Thái Tổ", "Chiếu dời đô"],
+      contentMd: `## 1. Khai sáng Vương triều Nhà Lý (1009)
+Lý Công Uẩn quê ở châu Cổ Pháp (Bắc Ninh), được thiền sư Vạn Hạnh nuôi dạy từ nhỏ, văn võ song toàn và giữ chức Điện tiền Chỉ huy sứ triều Tiền Lê. Cuối năm 1009, ông được triều thần tôn lên ngôi Hoàng đế, sáng lập [[Nhà Lý]] kéo dài hơn hai thế kỷ.
+
+## 2. Chiếu dời đô và sự ra đời của Thăng Long (1010)
+Nhận thấy Hoa Lư chật hẹp khó mở mang nghiệp lớn, mùa thu năm 1010, Lý Thái Tổ ban Chiếu dời đô dời kinh sư ra vùng đất trung tâm đồng bằng sông Hồng. Tương truyền khi thuyền rồng cập bến thành Đại La có rồng vàng bay lên, nhà vua bèn đổi tên kinh đô là Thăng Long (Hà Nội ngày nay).`,
+    },
+    {
+      slug: "duong-van-nga",
+      entityType: "PERSON",
+      eraSlug: "ngo-dinh-tien-le",
+      subCategory: "HOANG_DE",
+      title: "Thái hậu Dương Vân Nga",
+      subtitle: "楊雲娥 • Hoàng hậu hai triều Đinh – Tiền Lê • Người trao long bào vì đại cục (952 – 1000)",
+      summary: "Vị thái hậu đặc biệt trong lịch sử Việt Nam, giữ vai trò quyết định khi trao áo long bào cho Thập đạo Tướng quân Lê Hoàn trước nguy cơ quân Tống xâm lược năm 980, đặt vận mệnh quốc gia lên trên lợi ích dòng tộc.",
+      displayDate: "952 – 1000",
+      startYear: 952,
+      endYear: 1000,
+      thumbnailUrl: "/images/duongvannga.jpg",
+      cardImageUrl: "/images/duongvannga.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
+      isFeatured: true,
+      infobox: {
+        ten_that: "Dương Thị (Dương Vân Nga)",
+        tuc_hieu: "Đại Thắng Minh Hoàng hậu • Bảo Khuông Hoàng Thái hậu",
+        trieu_dai: "Nhà Đinh & Nhà Tiền Lê",
+        nam_sinh: "Khoảng năm 952",
+        nam_mat: "Năm 1000 (Kinh đô Hoa Lư)",
+        chuc_vu: "Hoàng hậu, Hoàng Thái hậu nhiếp chính",
+      },
+      sources: [
+        "Đại Việt Sử Ký Toàn Thư — Bản Kỷ Quyển I.",
+      ],
+      aliases: ["Dương Vân Nga", "Hoàng hậu Dương Vân Nga"],
+      contentMd: `## 1. Biến cố Hoa Lư năm 979 và họa Tống xâm lăng
+Sau khi vua Đinh Tiên Hoàng và Nam Việt vương Đinh Liễn bị sát hại năm 979, Vệ vương Đinh Toàn lên ngôi khi mới 6 tuổi, Thái hậu Dương Vân Nga phải đứng ra nhiếp chính trong lúc đại quân nhà Tống áp sát biên giới chuẩn bị xâm lược Đại Cồ Việt.
+
+## 2. Quyết định lịch sử trao áo long bào (980)
+Thấu hiểu đất nước cần một vị thống soái dạn dày trận mạc để giữ nền độc lập mà [[Ngô Quyền]] và Đinh Tiên Hoàng dày công gây dựng, bà thuận theo ý nguyện của tướng sĩ, đích thân mang áo long bào khoác lên người Thập đạo Tướng quân Lê Hoàn, tạo tiền đề cho chiến thắng phá Tống bình Chiêm oanh liệt năm 981.`,
+    },
+    {
+      slug: "quang-trung-nguyen-hue",
+      entityType: "PERSON",
+      eraSlug: "nha-tay-son",
+      subCategory: "HOANG_DE",
+      title: "Quang Trung (Nguyễn Huệ)",
+      subtitle: "光中帝 • Bắc Bình Vương • Thiên tài quân sự bách chiến bách thắng (1753 – 1792)",
+      summary: "Vị hoàng đế kiệt xuất của Nhà Tây Sơn, người chỉ huy chiến thắng Rạch Gầm – Xoài Mút (1785) và cuộc hành quân thần tốc đại phá 29 vạn quân Thanh mùa xuân Kỷ Dậu (1789).",
+      displayDate: "1753 – 1792",
+      startYear: 1753,
+      endYear: 1792,
+      thumbnailUrl: "/images/quangtrung.jpg",
+      cardImageUrl: "/images/quangtrung.jpg",
+      isHeroCard: true,
+      heroOrder: 2,
+      isFeatured: true,
+      infobox: {
+        ten_that: "Nguyễn Huệ (Hồ Thơm)",
+        tuc_hieu: "Bắc Bình Vương • Thái Tổ Vũ Hoàng Đế",
+        nien_hieu: "Quang Trung (1788 – 1792)",
+        trieu_dai: "Nhà Tây Sơn",
+        nam_sinh: "1753 (Tây Sơn, Bình Định)",
+        nam_mat: "16 tháng 9 năm 1792 (Phú Xuân)",
+        chien_cong_tieu_bieu: ["Rạch Gầm – Xoài Mút (1785)", "Ngọc Hồi – Đống Đa (Tết Kỷ Dậu 1789)"],
+      },
+      sources: [
+        "Ngô Gia Văn Phái, Hoàng Lê Nhất Thống Chí — Hồi thứ 14.",
+      ],
+      aliases: ["Quang Trung", "Nguyễn Huệ", "Bắc Bình Vương"],
+      contentMd: `## 1. Lên ngôi Hoàng đế tại núi Bân
+Cuối năm 1788, trước việc 29 vạn quân Thanh theo lời cầu viện của Lê Chiêu Thống kéo vào chiếm đóng kinh thành Thăng Long, Bắc Bình Vương Nguyễn Huệ làm lễ lên ngôi Hoàng đế tại núi Bân (Phú Xuân), lấy niên hiệu Quang Trung rồi phát lệnh hành quân thần tốc ra Bắc.
+
+## 2. Đại thắng mùa xuân Kỷ Dậu (1789)
+Chỉ trong 5 ngày Tết Kỷ Dậu, đại quân Tây Sơn công phá liên tiếp các đồn Hà Hồi, Ngọc Hồi và Đống Đa, khiến tổng đốc Tôn Sĩ Nghị tháo chạy về phương Bắc, bảo vệ vững chắc nền độc lập của dân tộc.
+
+## 3. Chính sách cải cách chữ Nôm và chiêu hiền đãi sĩ
+Sau chiến thắng, vua Quang Trung trọng dụng danh sĩ Nguyễn Thiếp, ban Chiếu lập học, đưa chữ Nôm vào văn bản hành chính và mở rộng giao thương trước khi đột ngột băng hà năm 1792.`,
+    },
+    {
+      slug: "ho-quy-ly",
+      entityType: "PERSON",
+      eraSlug: "nha-tran-ho",
+      subCategory: "HOANG_DE",
+      title: "Hồ Quý Ly",
+      subtitle: "胡季犛 • Nhà cải cách táo bạo • Hoàng đế khai sáng Nhà Hồ (1336 – 1407)",
+      summary: "Nhà chính trị và cải cách lớn bậc nhất thời trung đại Việt Nam, người lập ra Nhà Hồ (1400), đặt quốc hiệu Đại Ngu, cho xây Thành nhà Hồ bằng đá khối, phát hành tiền giấy Thông Bảo Hội Sao và chấn chỉnh giáo dục chữ Nôm.",
+      displayDate: "1336 – 1407",
+      startYear: 1336,
+      endYear: 1407,
+      thumbnailUrl: "/images/hoquyly.jpg",
+      cardImageUrl: "/images/hoquyly.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
+      isFeatured: false,
+      infobox: {
+        ten_that: "Hồ Quý Ly (Lê Quý Ly)",
+        nien_hieu: "Thánh Nguyên (1400)",
+        trieu_dai: "Cuối Nhà Trần → Nhà Hồ (Khai triều)",
+        nam_sinh: "1336 (Đại Lại, Thanh Hóa)",
+        nam_mat: "Khoảng năm 1407",
+        chuc_vu: "Phụ chính Thái sư → Hoàng đế → Thái thượng hoàng Đại Ngu",
+        tac_pham: ["Chính sách Hạn điền, Hạn nô", "Tiền giấy Thông Bảo Hội Sao (1396)", "Thành Tây Đô (Thành nhà Hồ)"],
+      },
+      sources: [
+        "Đại Việt Sử Ký Toàn Thư — Bản Kỷ Quyển VIII.",
+      ],
+      aliases: ["Lê Quý Ly", "Nhà Hồ", "Thành nhà Hồ"],
+      contentMd: `## 1. Từ Phụ chính cuối Trần đến lập ra Nhà Hồ (1400)
+Cuối thế kỷ XIV, khi [[Nhà Trần]] lâm vào khủng hoảng kinh tế – xã hội sâu sắc, Hồ Quý Ly nắm giữ quyền phụ chính và tiến hành hàng loạt cải cách mạnh mẽ. Năm 1400, ông lên ngôi Hoàng đế lập ra Nhà Hồ, đổi quốc hiệu là Đại Ngu và dời đô về Tây Đô (Thanh Hóa).
+
+## 2. Những cải cách vượt thời đại
+Hồ Quý Ly là người đầu tiên trong lịch sử Việt Nam phát hành tiền giấy (Thông Bảo Hội Sao năm 1396), thực thi phép Hạn điền – Hạn nô nhằm hạn chế tập trung ruộng đất quý tộc, dịch kinh sách sang chữ Nôm để phổ biến học thuật và xây dựng tòa thành đá Tây Đô — di sản văn hóa thế giới ngày nay.`,
+    },
+    {
+      slug: "hoang-hoa-tham",
+      entityType: "PERSON",
+      eraSlug: "nha-nguyen",
+      subCategory: "DANH_TUONG",
+      title: "Hoàng Hoa Thám (Đề Thám)",
+      subtitle: "黃花探 • Hùm Xám Yên Thế • Thủ lĩnh cuộc khởi nghĩa nông dân bền bỉ nhất chống Pháp (1858 – 1913)",
+      summary: "Lãnh tụ kiệt xuất của phong trào khởi nghĩa Yên Thế (1884–1913), gần 30 năm chỉ huy nghĩa quân chiến đấu du kích kiên cường trên vùng rừng núi Bắc Giang khiến thực dân Pháp nhiều lần phải giảng hòa.",
+      displayDate: "1858 – 1913",
+      startYear: 1858,
+      endYear: 1913,
+      thumbnailUrl: "/images/hoanghoatham.jpg",
+      cardImageUrl: "/images/hoanghoatham.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
+      isFeatured: false,
+      infobox: {
+        ten_that: "Trương Văn Nghĩa (Đoàn Văn Nghĩa)",
+        tuc_hieu: "Đề Thám • Hùm Xám Yên Thế",
+        trieu_dai: "Thời kỳ Nhà Nguyễn & Kháng chiến chống Pháp",
+        nam_sinh: "1858 (Tiên Lữ, Hưng Yên)",
+        nam_mat: "10 tháng 2 năm 1913 (Yên Thế, Bắc Giang)",
+        chuc_vu: "Thủ lĩnh tối cao Nghĩa quân Yên Thế",
+      },
+      sources: [
+        "Viện Sử học, Khởi nghĩa Yên Thế (1884 – 1913).",
+      ],
+      aliases: ["Đề Thám", "Hùm Xám Yên Thế", "Khởi nghĩa Yên Thế"],
+      contentMd: `## 1. Gần 30 năm giữ vững căn cứ Yên Thế
+Trong những năm cuối thế kỷ XIX đầu thế kỷ XX dưới thời Pháp thuộc, Hoàng Hoa Thám (Đề Thám) đã kế thừa ngọn cờ của Đề Nắm, biến vùng rừng núi Yên Thế (Bắc Giang) thành căn cứ kháng chiến bất khả xâm phạm suốt gần 30 năm.
+
+## 2. Nghệ thuật chiến tranh du kích và hào khí bất khuất
+Với tài chỉ huy linh hoạt, xây dựng hệ thống đồn lũy Phồn Xương kiên cố và kết hợp chiến thuật phục kích hiểm hóc, nghĩa quân Đề Thám hai lần buộc thực dân Pháp phải ký hòa ước nhượng bộ, trở thành biểu tượng rực rỡ cho tinh thần yêu nước của nông dân Việt Nam trước khi bước sang thời kỳ hiện đại.`,
+    },
     {
       slug: "ly-thuong-kiet",
       entityType: "PERSON",
@@ -297,8 +547,8 @@ Năm 1527, [[Mạc Đăng Dung]] lập ra vương triều Mạc tại Đông Kin
       endYear: 1105,
       thumbnailUrl: "/images/lythuongkiet.jpg",
       cardImageUrl: "/images/lythuongkiet.jpg",
-      isHeroCard: true,
-      heroOrder: 1,
+      isHeroCard: false,
+      heroOrder: 0,
       isFeatured: true,
       infobox: {
         ten_that: "Ngô Tuấn",
@@ -338,7 +588,7 @@ Mùa xuân năm 1077, trước 30 vạn quân Tống do Quách Quỳ chỉ huy, 
       thumbnailUrl: "/images/leloi.jpg",
       cardImageUrl: "/images/leloi.jpg",
       isHeroCard: true,
-      heroOrder: 2,
+      heroOrder: 6,
       isFeatured: true,
       infobox: {
         ten_that: "Lê Lợi",
@@ -379,7 +629,7 @@ Tháng 4 năm 1428, Lê Lợi lên ngôi Hoàng đế mở đầu [[Nhà Hậu L
       thumbnailUrl: "/images/lethanhtong.jpg",
       cardImageUrl: "/images/lethanhtong.jpg",
       isHeroCard: true,
-      heroOrder: 3,
+      heroOrder: 1,
       isFeatured: true,
       infobox: {
         ten_that: "Lê Tư Thành (Lê Hạo)",
@@ -419,8 +669,8 @@ Không chỉ là nhà chính trị và quân sự tài ba, Lê Thánh Tông còn
       endYear: 1541,
       thumbnailUrl: "/images/macdangdung.jpg",
       cardImageUrl: "/images/macdangdung.jpg",
-      isHeroCard: true,
-      heroOrder: 4,
+      isHeroCard: false,
+      heroOrder: 0,
       isFeatured: false,
       infobox: {
         ten_that: "Mạc Đăng Dung",
@@ -460,7 +710,7 @@ Trong thời gian trị vì và làm Thái thượng hoàng tại Dương Kinh, 
       thumbnailUrl: "/images/nguyendu.jpg",
       cardImageUrl: "/images/nguyendu.jpg",
       isHeroCard: true,
-      heroOrder: 5,
+      heroOrder: 4,
       isFeatured: true,
       infobox: {
         ten_that: "Nguyễn Du",
@@ -500,8 +750,8 @@ Kiệt tác Đoạn Trường Tân Thanh (Truyện Kiều) gồm 3.254 câu lụ
       endYear: 1820,
       thumbnailUrl: "/images/gialong.jpg",
       cardImageUrl: "/images/gialong.jpg",
-      isHeroCard: true,
-      heroOrder: 6,
+      isHeroCard: false,
+      heroOrder: 0,
       isFeatured: false,
       infobox: {
         ten_that: "Nguyễn Phúc Ánh",
@@ -538,7 +788,10 @@ Dưới thời Gia Long, triều đình cho xây dựng Kinh thành Huế, đắ
       displayDate: "1228 – 1300",
       startYear: 1228,
       endYear: 1300,
-      thumbnailUrl: "/images/background1.jpg",
+      thumbnailUrl: "/images/tranhungdao.jpg",
+      cardImageUrl: "/images/tranhungdao.jpg",
+      isHeroCard: true,
+      heroOrder: 3,
       isFeatured: true,
       infobox: {
         ten_that: "Trần Quốc Tuấn",
@@ -578,6 +831,8 @@ Trước lúc lâm chung năm 1300 tại Vạn Kiếp, khi vua Trần Anh Tông 
       startYear: 898,
       endYear: 944,
       thumbnailUrl: "/images/background1.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
       isFeatured: true,
       infobox: {
         ten_that: "Ngô Quyền",
@@ -619,6 +874,8 @@ Mùa xuân năm 939, Ngô Quyền bỏ chức Tiết độ sứ của phương B
       eventMonth: 12,
       eventDay: 9,
       thumbnailUrl: "/images/background1.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
       isFeatured: true,
       infobox: {
         thoi_gian: "Tháng 11 – 12 năm Mậu Tuất (938)",
@@ -685,7 +942,9 @@ Hai lần quân tiên phong nhà Tống bắc cầu phao và đóng bè vượt 
       endYear: 1288,
       eventMonth: 4,
       eventDay: 9,
-      thumbnailUrl: "/images/background1.jpg",
+      thumbnailUrl: "/images/tranhungdao.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
       isFeatured: true,
       infobox: {
         thoi_gian: "Ngày 9 tháng 4 năm 1288 (Tháng 3 năm Mậu Tý)",
@@ -720,6 +979,8 @@ Quốc công Tiết chế [[Trần Hưng Đạo]] cùng hai vua [[Nhà Trần]] 
       startYear: 1418,
       endYear: 1428,
       thumbnailUrl: "/images/background1.jpg",
+      isHeroCard: false,
+      heroOrder: 0,
       isFeatured: true,
       infobox: {
         thoi_gian: "Mùa xuân 1418 – Tháng 1 năm 1428",
@@ -974,16 +1235,16 @@ Ngày 02/09/1945, tại Quảng trường Ba Đình (Hà Nội), bản Tuyên ng
   const sampleAiJob = await prisma.aiIngestionJob.create({
     data: {
       createdById: admin.id,
-      jobTitle: "Bóc tách mục từ Quang Trung – Đại phá quân Thanh (1789)",
-      sourceCitation: "Hoàng Lê Nhất Thống Chí — Hồi thứ 14 & Đại Nam Chính Biên Liệt Truyện",
+      jobTitle: "Bóc tách mục từ Hai Bà Trưng – Khởi nghĩa Mê Linh (năm 40)",
+      sourceCitation: "Đại Việt Sử Ký Toàn Thư — Ngoại Kỷ Quyển III",
       targetEntityType: "PERSON",
       rawInputText:
-        "Tháng Chạp năm Mậu Thân (1788), Bắc Bình Vương Nguyễn Huệ làm lễ tế trời đất lên ngôi Hoàng đế tại núi Bân (Phú Xuân), lấy niên hiệu Quang Trung, lập tức thống lĩnh đại quân thần tốc ra Bắc. Đêm mồng 4 rạng mồng 5 Tết Kỷ Dậu (1789), quân Tây Sơn công phá đồn Ngọc Hồi và Đống Đa, đánh tan 29 vạn quân Thanh do Tôn Sĩ Nghị chỉ huy, giải phóng kinh thành Thăng Long.",
+        "Mùa xuân năm Canh Tý (40 SCN), Trưng Trắc cùng em gái là Trưng Nhị phất cờ khởi nghĩa tại Hát Môn (Mê Linh) chống lại ách cai trị tàn bạo của thái thú Tô Định nhà Đông Hán. Nghĩa quân nhanh chóng thu phục 65 thành trì khắp cõi Lĩnh Nam, Trưng Trắc lên ngôi xưng Vương đóng đô ở Mê Linh.",
       extractedJson: JSON.stringify({
-        title: "Quang Trung (Nguyễn Huệ)",
+        title: "Hai Bà Trưng",
         entityType: "PERSON",
-        era: "nha-tay-son",
-        autoDetectedWikiLinks: ["Nhà Tây Sơn", "Thăng Long", "Ngọc Hồi - Đống Đa"],
+        era: "thoi-bac-thuoc",
+        autoDetectedWikiLinks: ["Thời Bắc Thuộc", "Mê Linh"],
       }),
       status: "COMPLETED",
     },
@@ -991,34 +1252,33 @@ Ngày 02/09/1945, tại Quảng trường Ba Đình (Hà Nội), bản Tuyên ng
 
   await prisma.article.create({
     data: {
-      slug: "quang-trung-nguyen-hue",
+      slug: "hai-ba-trung",
       entityType: "PERSON",
-      eraId: eraBySlug["nha-tay-son"].id,
+      eraId: eraBySlug["thoi-bac-thuoc"].id,
       subCategory: "HOANG_DE",
-      title: "Quang Trung (Nguyễn Huệ)",
-      subtitle: "光中帝 • Bắc Bình Vương • Thiên tài quân sự bách chiến bách thắng (1753 – 1792)",
-      summary: "Vị hoàng đế kiệt xuất của Nhà Tây Sơn, người chỉ huy chiến thắng Rạch Gầm – Xoài Mút (1785) và cuộc hành quân thần tốc đại phá 29 vạn quân Thanh mùa xuân Kỷ Dậu (1789).",
-      displayDate: "1753 – 1792",
-      startYear: 1753,
-      endYear: 1792,
+      title: "Hai Bà Trưng",
+      subtitle: "二徵夫人 • Trưng Trắc & Trưng Nhị • Nữ vương mở đầu khí phách quật cường (14 – 43 SCN)",
+      summary: "Hai vị nữ anh hùng dân tộc lãnh đạo cuộc khởi nghĩa Mê Linh năm 40 SCN đánh đuổi thái thú Tô Định, thu phục 65 thành trì và lập nên triều đại tự chủ đầu tiên trong thời Bắc thuộc.",
+      displayDate: "14 – 43 SCN",
+      startYear: 14,
+      endYear: 43,
       thumbnailUrl: "/images/background1.jpg",
       infoboxJson: JSON.stringify({
-        ten_that: "Nguyễn Huệ (Hồ Thơm)",
-        tuc_hieu: "Bắc Bình Vương • Thái Tổ Vũ Hoàng Đế",
-        nien_hieu: "Quang Trung (1788 – 1792)",
-        trieu_dai: "Nhà Tây Sơn",
-        nam_sinh: "1753 (Tây Sơn, Bình Định)",
-        nam_mat: "16 tháng 9 năm 1792 (Phú Xuân)",
-        chien_cong_tieu_bieu: ["Rạch Gầm – Xoài Mút (1785)", "Ngọc Hồi – Đống Đa (Tết Kỷ Dậu 1789)"],
+        ten_that: "Trưng Trắc và Trưng Nhị",
+        tuc_hieu: "Trưng Nữ Vương",
+        trieu_dai: "Thời Bắc Thuộc (Khởi nghĩa Mê Linh)",
+        nam_sinh: "14 SCN (Mê Linh)",
+        nam_mat: "43 SCN",
+        chien_cong_tieu_bieu: ["Khởi nghĩa Mê Linh thu phục 65 thành trì (40 SCN)"],
       }),
       sourcesJson: JSON.stringify([
-        "Ngô Gia Văn Phái, Hoàng Lê Nhất Thống Chí — Hồi thứ 14.",
+        "Đại Việt Sử Ký Toàn Thư — Ngoại Kỷ Quyển III.",
       ]),
-      contentMd: `## 1. Lên ngôi Hoàng đế tại núi Bân
-Cuối năm 1788, trước việc 29 vạn quân Thanh theo lời cầu viện của Lê Chiêu Thống kéo vào chiếm đóng kinh thành Thăng Long, Bắc Bình Vương Nguyễn Huệ lên ngôi Hoàng đế tại núi Bân (Phú Xuân), lấy niên hiệu Quang Trung rồi phát lệnh hành quân thần tốc ra Bắc.
+      contentMd: `## 1. Phất cờ khởi nghĩa tại Hát Môn (năm 40)
+Trước ách đô hộ hà khắc của thái thú Tô Định, mùa xuân năm 40 SCN, Hai Bà Trưng dựng cờ khởi nghĩa tại cửa sông Hát, được hào kiệt 65 huyện thành hưởng ứng nhiệt liệt.
 
-## 2. Đại thắng mùa xuân Kỷ Dậu (1789)
-Chỉ trong 5 ngày Tết Kỷ Dậu, đại quân Tây Sơn đập tan hệ thống phòng tuyến Hà Hồi, Ngọc Hồi và Đống Đa, khiến tổng đốc Tôn Sĩ Nghị phải cắt cầu phao chạy trốn về phương Bắc, giữ vững nền độc lập của Đại Việt.`,
+## 2. Xưng Vương tại kinh đô Mê Linh
+Sau khi đánh đuổi Tô Định, Trưng Trắc lên ngôi xưng Vương, xá thuế cho dân hai năm và giữ vững nền độc lập tự chủ trong suốt 3 năm lịch sử.`,
       status: "PENDING_REVIEW",
       aiJobId: sampleAiJob.id,
       authorId: admin.id,

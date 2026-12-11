@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   ĐẠI VIỆT KỲ THƯ — HỆ THỐNG THIẾT KẾ "SƠN LÂM THƯ VIỆN" (LIGHT & DARK MODE)
+   ========================================================================== */
+:root {
+  --font-serif: "Noto Serif", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --bg-page: #F8F8F4;
+  --bg-surface: #ECEFE7;
+  --bg-card: #FFFFFF;
+  --bg-sidebar-dark: #162E1D;
+
+  --border-default: #D4DCCB;
+  --border-strong: #AEBEA3;
+
+  --text-primary: #19261B;
+  --text-secondary: #526353;
+  --text-inverse: #F8F8F4;
+
+  --brand-primary: #1F4429;
+  --brand-hover: #16331E;
+  --accent-gold: #D4A84B;
+
+  --wiki-link: #2B6A3C;
+  --wiki-link-bg: #E3ECE5;
+
+  --shopee-cta: #B84A39;
+  --shopee-bg: #F9ECE9;
+}
+
+.dark {
+  --bg-page: #101812;
+  --bg-surface: #18241A;
+  --bg-card: #1D2B20;
+  --bg-sidebar-dark: #0B120D;
+
+  --border-default: #2D4231;
+  --border-strong: #3F5C45;
+
+  --text-primary: #E8ECE7;
+  --text-secondary: #A1B2A3;
+  --text-inverse: #F8F8F4;
+
+  --brand-primary: #2D633B;
+  --brand-hover: #3B7D4C;
+  --accent-gold: #E0B861;
+
+  --wiki-link: #74C686;
+  --wiki-link-bg: #213826;
+
+  --shopee-cta: #D15B49;
+  --shopee-bg: #331D1A;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}

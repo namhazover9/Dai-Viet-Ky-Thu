@@ -1,0 +1,254 @@
+// Active zero-setup Local Development Schema (SQLite)
+// For Cloud / Production PostgreSQL + pgvector, see prisma/schema.postgresql.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 1. USERS
+model User {
+  id            String           @id @default(cuid())
+  name          String
+  email         String           @unique
+  avatarUrl     String?
+  role          String           @default("USER") // USER | ADMIN
+  isBanned      Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+
+  accounts      Account[]
+  articles      Article[]
+  comments      Comment[]
+  contributions Contribution[]
+  bookmarks     Bookmark[]
+  aiJobs        AiIngestionJob[]
+}
+
+// 2. ACCOUNTS (OAuth: Google / Facebook / Email Magic Link)
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  provider          String   // google | facebook | email
+  providerAccountId String
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+// 3. ERAS (9 Thời kỳ Lịch sử từ Hồng Bàng đến Việt Nam Hiện Đại)
+model Era {
+  id              String           @id @default(cuid())
+  code            String           @unique // 01..09
+  slug            String           @unique
+  name            String
+  startYear       Int              // Số âm cho TCN (VD: -2879)
+  endYear         Int?
+  displayPeriod   String
+  nationName      String?
+  capital         String?
+  shortDesc       String
+  bannerImage     String?
+  sortOrder       Int
+
+  articles        Article[]
+  articleProducts ArticleProduct[]
+}
+
+// 4. ARTICLES (Thực thể Lịch sử: DYNASTY | PERSON | EVENT | PLACE | ARTIFACT | CONCEPT)
+model Article {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  entityType    String   // DYNASTY | PERSON | EVENT | PLACE | ARTIFACT | CONCEPT
+  eraId         String
+  subCategory   String?  // HOANG_DE | DANH_TUONG | VAN_THAN | QUAN_SU | CHINH_TRI | VAN_HOA
+  title         String
+  subtitle      String?
+  summary       String
+  contentMd     String
+  infoboxJson   String   // Chuẩn JSON Infobox theo từng entityType
+  sourcesJson   String   @default("[]")
+  thumbnailUrl  String?
+  cardImageUrl  String?  // Ảnh thẻ bài dọc 2:3 cho Hero Show-up Deck
+  isHeroCard    Boolean  @default(false)
+  heroOrder     Int      @default(0)
+  startYear     Int?
+  endYear       Int?
+  eventDay      Int?
+  eventMonth    Int?
+  displayDate   String?
+  isFeatured    Boolean  @default(false)
+  viewCount     Int      @default(0)
+  status        String   @default("PUBLISHED") // DRAFT | PENDING_REVIEW | PUBLISHED | ARCHIVED
+  aiJobId       String?
+  authorId      String?
+  publishedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  era             Era               @relation(fields: [eraId], references: [id])
+  author          User?             @relation(fields: [authorId], references: [id])
+  aiJob           AiIngestionJob?   @relation(fields: [aiJobId], references: [id])
+  aliases         ArticleAlias[]
+  outgoingLinks   ArticleRelation[] @relation("RelationSource")
+  incomingLinks   ArticleRelation[] @relation("RelationTarget")
+  articleProducts ArticleProduct[]
+  productClicks   ProductClick[]
+  comments        Comment[]
+  contributions   Contribution[]
+  bookmarks       Bookmark[]
+  chunks          ArticleChunk[]
+
+  @@index([entityType, status])
+  @@index([eraId])
+  @@index([startYear])
+}
+
+// 5. ARTICLE_ALIASES (Từ điển Bí danh tự động gắn Wiki-link)
+model ArticleAlias {
+  id        String  @id @default(cuid())
+  articleId String
+  aliasText String  @unique
+  aliasType String? // TEN_HUY | TUC_HIEU | NIEN_HIEU | TEN_KHAC
+  autoLink  Boolean @default(true)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+}
+
+// 6. ARTICLE_RELATIONS (Quan hệ chéo có cấu trúc giữa các thực thể)
+model ArticleRelation {
+  id           String @id @default(cuid())
+  sourceId     String
+  targetId     String
+  relationType String // BELONGS_TO_DYNASTY | PARTICIPATED_IN_EVENT | RELATED_TO
+
+  source Article @relation("RelationSource", fields: [sourceId], references: [id], onDelete: Cascade)
+  target Article @relation("RelationTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, targetId, relationType])
+}
+
+// 7. PRODUCTS (Tủ sách & Ấn phẩm lịch sử liên kết Shopee)
+model Product {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  title         String
+  category      String   // SACH_CHINH_SU | TIEU_THUYET_SU | TRUYEN_TRANH | CO_PHUC_QUA_TANG
+  shortDesc     String?
+  authorBrand   String?
+  priceDisplay  String
+  originalPrice String?
+  badgeText     String?
+  imageUrl      String?
+  shopeeUrl     String
+  isHomeShelf   Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  clickCount    Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  articleProducts ArticleProduct[]
+  clicks          ProductClick[]
+}
+
+// 8. ARTICLE_PRODUCTS (Gợi ý sản phẩm Shopee đúng ngữ cảnh Bài viết / Thời kỳ)
+model ArticleProduct {
+  id        String  @id @default(cuid())
+  productId String
+  articleId String?
+  eraId     String?
+
+  product Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  article Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  era     Era?     @relation(fields: [eraId], references: [id], onDelete: Cascade)
+}
+
+// 9. PRODUCT_CLICKS (Thống kê chuyển đổi click sang Shopee)
+model ProductClick {
+  id                String   @id @default(cuid())
+  productId         String
+  placement         String   // HOME_SHELF | ARTICLE_SIDEBAR | BOOKSHELF_PAGE
+  referrerArticleId String?
+  clickedAt         DateTime @default(now())
+
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  referrerArticle Article? @relation(fields: [referrerArticleId], references: [id], onDelete: SetNull)
+}
+
+// 10. COMMENTS (Bình luận thảo luận dưới bài viết)
+model Comment {
+  id         String    @id @default(cuid())
+  articleId  String
+  userId     String?
+  authorName String
+  parentId   String?
+  content    String
+  status     String    @default("VISIBLE") // VISIBLE | HIDDEN | FLAGGED
+  createdAt  DateTime  @default(now())
+
+  article Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies Comment[] @relation("CommentReplies")
+}
+
+// 11. CONTRIBUTIONS (Báo lỗi sử liệu / Đóng góp bổ sung từ độc giả)
+model Contribution {
+  id              String   @id @default(cuid())
+  articleId       String
+  userId          String?
+  contributorName String
+  quotedText      String?
+  suggestionNote  String
+  status          String   @default("OPEN") // OPEN | APPROVED | REJECTED
+  adminReply      String?
+  createdAt       DateTime @default(now())
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// 12. BOOKMARKS (Lưu bài viết yêu thích)
+model Bookmark {
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+}
+
+// 13A. AI_INGESTION_JOBS (Tác vụ AI tự đọc sách sử & sinh bài nháp)
+model AiIngestionJob {
+  id               String   @id @default(cuid())
+  createdById      String?
+  jobTitle         String
+  rawInputText     String
+  sourceCitation   String
+  targetEntityType String
+  extractedJson    String
+  modelName        String   @default("gemini-2.5-pro")
+  status           String   @default("COMPLETED") // PROCESSING | COMPLETED | FAILED
+  createdAt        DateTime @default(now())
+
+  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  articles  Article[]
+}
+
+// 13B. ARTICLE_CHUNKS (Cổng chờ Vector Embeddings cho AI Trợ lý RAG)
+model ArticleChunk {
+  id             String   @id @default(cuid())
+  articleId      String
+  sectionHeading String
+  chunkText      String
+  embeddingJson  String?  // Cột vector(768) khi chuyển sang PostgreSQL pgvector
+  updatedAt      DateTime @updatedAt
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+}

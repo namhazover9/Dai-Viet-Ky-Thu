@@ -92,22 +92,40 @@ export function TopHeader() {
     window.dispatchEvent(new Event("dvkt-auth-change"));
   };
 
+  const isHome3D = pathname === "/";
+
   const navItems = [
+    { href: "/", label: "Trang chủ 3D" },
     { href: "/trieu-dai", label: "Triều đại" },
     { href: "/nhan-vat", label: "Nhân vật" },
     { href: "/su-kien", label: "Sự kiện" },
-    { href: "/#dong-chay-nien-dai", label: "Niên biểu" },
     { href: "/tu-sach", label: "Tủ sách" },
   ];
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-[#1F4429] text-[#F8F8F4] border-b-[1.5px] border-gold shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+      <header
+        className={
+          isHome3D
+            ? "relative z-40 w-full shrink-0 bg-[#142B1B]/75 backdrop-blur-md text-[#F8F8F4] border-b border-white/15"
+            : "sticky top-0 z-40 w-full bg-[#1F4429] text-[#F8F8F4] border-b-[1.5px] border-gold shadow-sm"
+        }
+      >
+        <div
+          className={
+            isHome3D
+              ? "w-full px-4 sm:px-6 h-[56px] flex items-center justify-between gap-4"
+              : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4"
+          }
+        >
           {/* Left: Golden Official Logo + Brand & Nav */}
-          <div className="flex items-center gap-7 min-w-0">
-            <Link href="/" className="flex items-center gap-3 group shrink-0">
-              <div className="w-11 h-11 rounded-lg overflow-hidden border-[1.5px] border-gold shadow-sm transition-transform duration-200 group-hover:scale-105 bg-[#162E1D]">
+          <div className="flex items-center gap-6 min-w-0">
+            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+              <div
+                className={`${
+                  isHome3D ? "w-9 h-9" : "w-11 h-11"
+                } rounded-lg overflow-hidden border-[1.5px] border-gold shadow-sm transition-transform duration-200 group-hover:scale-105 bg-[#162E1D]`}
+              >
                 <img
                   src="/images/logo.jpg"
                   alt="Logo Đại Việt Kỳ Thư"
@@ -115,10 +133,14 @@ export function TopHeader() {
                 />
               </div>
               <div className="flex flex-col">
-                <span className="font-serif font-bold text-lg tracking-wide leading-tight text-[#F8F8F4] group-hover:text-gold transition-colors">
+                <span
+                  className={`font-serif font-bold ${
+                    isHome3D ? "text-sm sm:text-base" : "text-lg"
+                  } tracking-wide leading-tight text-[#F8F8F4] group-hover:text-gold transition-colors`}
+                >
                   ĐẠI VIỆT KỲ THƯ
                 </span>
-                <span className="text-[11px] text-[#C8D6CB] hidden sm:block">
+                <span className="text-[11px] text-[#C8D6CB]/90 hidden sm:block leading-tight">
                   Bách khoa Lịch sử Việt Nam
                 </span>
               </div>
@@ -127,16 +149,21 @@ export function TopHeader() {
             <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const active =
-                  item.href !== "/#dong-chay-nien-dai" &&
-                  pathname.startsWith(item.href);
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+                    className={`px-3 py-1 rounded-lg ${
+                      isHome3D ? "text-xs" : "text-sm"
+                    } font-medium transition-all ${
                       active
-                        ? "bg-[#16331E] text-gold border border-gold/40"
-                        : "text-[#E6EDE8] hover:text-gold hover:bg-[#16331E]/60"
+                        ? isHome3D
+                          ? "crystal-item-active text-[#E5BC63] font-semibold"
+                          : "bg-[#16331E] text-gold border border-gold/40"
+                        : "text-[#E6EDE8]/90 hover:text-[#E5BC63] hover:bg-white/[0.05]"
                     }`}
                   >
                     {item.label}
@@ -147,15 +174,19 @@ export function TopHeader() {
           </div>
 
           {/* Right: Quick Search, Theme, Admin & Auth */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-sm bg-[#16331E] border border-gold/40 hover:border-gold text-xs text-[#DCE6DF] transition"
+              className={`flex items-center gap-2 px-3.5 py-1.5 ${
+                isHome3D
+                  ? "rounded-full crystal-liquid-glass hover:border-[#E5BC63]/60"
+                  : "rounded-sm bg-[#16331E] border border-gold/40 hover:border-gold"
+              } text-xs text-[#DCE6DF] transition`}
               title="Tìm kiếm nhanh (Ctrl + K)"
             >
-              <Search className="w-3.5 h-3.5 text-gold" />
-              <span className="hidden sm:inline">Tìm nhanh...</span>
-              <kbd className="hidden lg:inline px-1.5 py-0.5 text-[10px] rounded bg-[#1F4429] text-gold font-mono">
+              <Search className="w-3.5 h-3.5 text-[#E5BC63]" />
+              <span className="hidden sm:inline">Tra cứu nhanh...</span>
+              <kbd className="hidden lg:inline px-1.5 py-0.5 text-[10px] rounded bg-white/10 text-[#E5BC63] font-mono">
                 Ctrl K
               </kbd>
             </button>

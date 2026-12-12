@@ -69,6 +69,14 @@ export async function getHomePageData() {
       }),
       prisma.product.findMany({
         where: { isActive: true },
+        include: {
+          articleProducts: {
+            include: {
+              article: { select: { slug: true } },
+              era: { select: { code: true, slug: true } },
+            },
+          },
+        },
         orderBy: [{ isHomeShelf: "desc" }, { sortOrder: "asc" }],
       }),
       prisma.article.findMany({

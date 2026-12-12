@@ -20,7 +20,7 @@ export default async function NhanVatListPage({
   return (
     <CategoryExplorer
       heading="Danh Mục Nhân Vật Sử Việt"
-      description="Tra cứu Đế vương, Danh tướng, Văn thần và Danh nhân văn hóa qua 9 thời kỳ lịch sử."
+      description="Tra cứu Đế vương, Danh tướng, Văn thần và Danh nhân văn hóa qua 11 thời kỳ lịch sử."
       breadcrumbLabel="Nhân vật Lịch sử"
       eras={eras}
       initialEra={searchParams?.era || ""}

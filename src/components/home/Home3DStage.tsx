@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,7 +23,6 @@ interface CardDomRefs {
   frontFace: HTMLDivElement | null;
   dimOverlay: HTMLDivElement | null;
   bgImg: HTMLImageElement | null;
-  glare: HTMLDivElement | null;
   innerFrame: HTMLDivElement | null;
   flatFooter: HTMLDivElement | null;
   aura: HTMLDivElement | null;
@@ -39,8 +44,191 @@ function easeInOutSine(t: number) {
   return -(Math.cos(Math.PI * t) - 1) / 2;
 }
 
-function easeOutSilk(t: number) {
-  return 1 - Math.pow(1 - t, 3.3);
+function smoothstep(edge0: number, edge1: number, x: number) {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * C2-continuous velvet easing:
+ * - Blends quintic S-curve with sinusoidal ease-in-out
+ * - Zero jerk at start and end, calm peak velocity (~1.5x), ultra-smooth landing
+ */
+function easeVelvet(t: number) {
+  const s = clamp01(t);
+  const quint = s * s * s * (s * (s * 6 - 15) + 10);
+  return lerp(easeInOutSine(s), quint, 0.45);
+}
+
+interface ConstellationSlot {
+  nx: number; // Normalized horizontal position across stage corridor [-1..+1]
+  ny: number; // Normalized vertical position across stage corridor [-1..+1]
+  z: number; // True 3D Z-depth in px (-280..+175)
+  rz: number; // Gentle, refined Z-axis tilt in deg (0° for center anchor, ±4°..±8° for satellites)
+  plateRX: number; // Subtle local 3D perspective pitch in deg
+  plateRY: number; // Subtle local 3D perspective yaw in deg
+  relScale: number; // Visual scale hierarchy (1.25 center anchor | 0.73..0.78 mid | 0.38..0.44 deep mist)
+  blur: number; // Optical Depth-of-Field blur in px
+  dim: number; // Atmospheric dark-jade dim overlay [0..0.42]
+  alpha: number; // Card opacity [0.74..1.0]
+}
+
+/**
+ * Image-2 Faithful Z-Axis Depth Constellation Indexed by Circular Delta `dSlot` in [-5..+5]
+ * - Strict Front-to-Back Z-Monotonicity matching the 3D Circular Carousel:
+ *   • dSlot =  0 (Center Hero, default #07 Lê Thánh Tông): Z = +185 (Front-most upright monument)
+ *   • dSlot = ±1 (Near-Mid Satellites): Z = +92..+95
+ *   • dSlot = ±2 (Mid Satellites):      Z = +18..+22
+ *   • dSlot = ±3 (Far-Mid Mist):        Z = -92..-95
+ *   • dSlot = ±4 (Far Mist):            Z = -180..-182
+ *   • dSlot = ±5 (Deepest Back Mist):   Z = -248..-252
+ * - Because Front stays Front and Back stays Back on the exact same Left/Right hemisphere,
+ *   cards NEVER invert Z-planes or slice through each other during takeoff or landing!
+ */
+const CONSTELLATION_BY_DELTA: Record<number, ConstellationSlot> = {
+  // Center Hero (default: 07 Lê Thánh Tông) — Upright, commanding, luminous focal anchor
+  0: { nx: 0.0, ny: 0.02, z: 185, rz: 0.0, plateRX: 0, plateRY: 0, relScale: 1.25, blur: 0, dim: 0.0, alpha: 1.0 },
+  // Near-Midground Crisp Satellites (Left & Lower-Right, matching Image 2)
+  [-1]: { nx: -0.48, ny: -0.08, z: 95, rz: -5.5, plateRX: 9, plateRY: 14, relScale: 0.77, blur: 0.12, dim: 0.08, alpha: 0.98 },
+  1: { nx: 0.54, ny: 0.38, z: 92, rz: -6.2, plateRX: -10, plateRY: -15, relScale: 0.78, blur: 0.12, dim: 0.08, alpha: 0.98 },
+  // Midground Satellites (Lower-Outer-Left sub-mid & Upper-Right mid, matching Image 2)
+  [-2]: { nx: -0.8, ny: 0.32, z: 18, rz: -7.0, plateRX: -10, plateRY: 16, relScale: 0.57, blur: 1.05, dim: 0.24, alpha: 0.89 },
+  2: { nx: 0.64, ny: -0.34, z: 22, rz: 6.5, plateRX: 11, plateRY: -15, relScale: 0.73, blur: 0.22, dim: 0.11, alpha: 0.96 },
+  // Far-Mid Misty Background Stars
+  [-3]: { nx: -0.78, ny: -0.52, z: -95, rz: -8.0, plateRX: 12, plateRY: 16, relScale: 0.43, blur: 1.9, dim: 0.36, alpha: 0.8 },
+  3: { nx: 0.86, ny: 0.14, z: -92, rz: 8.5, plateRX: -11, plateRY: -17, relScale: 0.42, blur: 1.9, dim: 0.36, alpha: 0.79 },
+  // Far Misty Background Stars (Lower-Left & Mid-Right Gap, matching Image 2)
+  [-4]: { nx: -0.34, ny: 0.66, z: -180, rz: 6.5, plateRX: -11, plateRY: 13, relScale: 0.4, blur: 2.15, dim: 0.39, alpha: 0.77 },
+  4: { nx: 0.35, ny: -0.03, z: -182, rz: 11.0, plateRX: 13, plateRY: -16, relScale: 0.38, blur: 2.2, dim: 0.4, alpha: 0.76 },
+  // Deepest Misty Horizon Stars (peeking behind top-left & top-right shoulders of Center Hero, matching Image 2)
+  [-5]: { nx: -0.23, ny: -0.66, z: -248, rz: -6.0, plateRX: 12, plateRY: 13, relScale: 0.41, blur: 2.1, dim: 0.38, alpha: 0.78 },
+  5: { nx: 0.24, ny: -0.66, z: -252, rz: 5.5, plateRX: 12, plateRY: -13, relScale: 0.42, blur: 2.0, dim: 0.37, alpha: 0.8 },
+};
+
+const STAGE_PERSPECTIVE = 1280;
+const CARD_ORIGIN_OFFSET_Y = 12; // hoverZone marginTop: 24px shifts flex center by +12px
+
+function sampleConstellationPose(
+  dSlot: number,
+  idx: number,
+  stageW: number,
+  stageH: number,
+  mouseX: number,
+  mouseY: number,
+  elapsed: number
+) {
+  const clampedSlot = Math.max(-5, Math.min(5, Math.round(dSlot)));
+  const slot = CONSTELLATION_BY_DELTA[clampedSlot] || CONSTELLATION_BY_DELTA[0];
+  const isIdleCenterAnchor = clampedSlot === 0;
+
+  // Exact DOM card width matching Tailwind classes: w-[154px] xl:w-[168px] 2xl:w-[184px]
+  const domCardW = stageW >= 1536 ? 184 : stageW >= 1280 ? 168 : 154;
+
+  // Compute exact clear corridor between left & right Crystal Glass sidebars and top/bottom bars
+  const leftInset =
+    stageW >= 1536 ? 402 : stageW >= 1280 ? 380 : stageW >= 1024 ? 332 : 18;
+  const rightInset =
+    stageW >= 1536 ? 376 : stageW >= 1280 ? 356 : stageW >= 1024 ? 320 : 18;
+
+  const corridorW = Math.max(300, stageW - leftInset - rightInset);
+  const corridorH = Math.max(320, stageH - 188);
+  const corridorCenterX = (leftInset - rightInset) * 0.5;
+  const corridorCenterY = -2;
+
+  const spanX = corridorW * 0.47;
+  const spanY = corridorH * 0.42;
+
+  // Reference scale unit (Center Anchor is 1.25x this unit -> ~205x349px on 1920x960, ~152x258px on 1536x720)
+  const tier1RefW = Math.min(
+    164,
+    Math.max(92, Math.min(corridorW * 0.16, (corridorH * 0.39) / 1.7))
+  );
+
+  // Depth factor [0..1]: 0 = far mist (-252), 1 = center foreground (+185)
+  const depthFactor = clamp01((slot.z + 265) / 450);
+
+  // Calm floating breath (center anchor breathes steadily & gracefully)
+  const phase = elapsed * 0.68 + idx * 1.23;
+  const driftY = isIdleCenterAnchor
+    ? Math.sin(elapsed * 0.95) * 3.0
+    : Math.sin(phase) * lerp(2.2, 4.5, depthFactor);
+  const driftX = isIdleCenterAnchor
+    ? 0
+    : Math.cos(phase * 0.72) * lerp(1.4, 2.6, depthFactor);
+  const driftRZ = isIdleCenterAnchor
+    ? 0
+    : Math.sin(phase * 0.58) * lerp(0.35, 0.75, depthFactor);
+
+  // Subtle ambient XY depth parallax only (NO global card tilt — card tilt is strictly bounded to card + 20px!)
+  const parallaxWeight = isIdleCenterAnchor
+    ? 0.18
+    : lerp(-0.16, 0.55, depthFactor);
+  const pxX = mouseX * 18 * parallaxWeight;
+  const pxY = mouseY * 11 * parallaxWeight;
+  const plateRX = isIdleCenterAnchor
+    ? 0
+    : slot.plateRX + Math.cos(phase * 0.64) * 0.9;
+  const plateRY = isIdleCenterAnchor
+    ? 0
+    : slot.plateRY + Math.sin(phase * 0.52) * 1.1;
+
+  const invMag = (STAGE_PERSPECTIVE - slot.z) / STAGE_PERSPECTIVE;
+  const screenX = corridorCenterX + slot.nx * spanX + pxX + driftX;
+  const screenY = corridorCenterY + slot.ny * spanY + pxY + driftY;
+
+  const desiredVisualW = tier1RefW * slot.relScale;
+  const sc = (desiredVisualW / domCardW) * invMag;
+
+  return {
+    x: screenX * invMag,
+    y: (CARD_ORIGIN_OFFSET_Y + screenY) * invMag - CARD_ORIGIN_OFFSET_Y,
+    z: slot.z,
+    rz: slot.rz + driftRZ,
+    plateRX,
+    plateRY,
+    sc,
+    blur: slot.blur,
+    dim: slot.dim,
+    alpha: slot.alpha,
+    isIdleCenterAnchor,
+  };
+}
+
+/**
+ * Calm, Non-Dizzying Zero-Pierce 3D Silk Arc Trajectory:
+ * - Glides along a gentle ~54° (1.65-slot) silken curve instead of a dizzying 360° spin.
+ * - Maintains generous radial clearance & sleek flight scale during transit (0 3D intersections),
+ *   settling seamlessly into `sampleSpiralGalleryPose` as `inFlight -> 0`.
+ */
+function sampleSilkRibbonStreamPose(
+  phi: number,
+  total: number,
+  stageW: number,
+  stageH: number,
+  breath: number,
+  glideU: number,
+  inFlight: number
+) {
+  const vScale = Math.min(1.16, Math.max(0.74, stageH / 860));
+
+  const radialBreath =
+    breath *
+    (1 +
+      0.13 * inFlight +
+      Math.cos(phi * 0.85 - glideU * 2.6) * 0.02 * inFlight);
+  const base = sampleSpiralGalleryPose(phi, total, stageW, stageH, radialBreath);
+
+  // Soft, soothing silk undulation along the gentle curved stream
+  const silkWaveY = Math.sin(phi * 0.9 - glideU * 2.6) * 13 * inFlight * vScale;
+
+  return {
+    x: base.x,
+    y: base.y + silkWaveY,
+    z: base.z,
+    rz: base.rz,
+    ry: base.ry * (1 - 0.42 * inFlight),
+    sc: base.sc * (1 - 0.24 * inFlight),
+  };
 }
 
 function getSignedDelta(idx: number, prog: number, total: number) {
@@ -50,48 +238,58 @@ function getSignedDelta(idx: number, prog: number, total: number) {
   return d;
 }
 
-function getClusterSlot(k: number) {
-  const sp = 136;
-  if (k === 0) return { x: 0, y: 18, z: 140, rz: 0, ry: 0, sc: 1.04 };
-  if (k === 1)
-    return { x: 1.04 * sp, y: 18 - 0.28 * sp, z: 42, rz: 11.0, ry: -14, sc: 0.94 };
-  if (k === -1)
-    return { x: -1.0 * sp, y: 18 - 0.06 * sp, z: 24, rz: -10.0, ry: 14, sc: 0.93 };
-  if (k === 2)
-    return { x: 0.14 * sp, y: 18 - 0.56 * sp, z: -35, rz: -4.5, ry: -5, sc: 0.88 };
-  if (k === -2)
-    return { x: -0.84 * sp, y: 18 + 0.35 * sp, z: -55, rz: -5.5, ry: 12, sc: 0.85 };
-  if (k === 3)
-    return { x: 0.88 * sp, y: 18 + 0.3 * sp, z: -92, rz: 7.5, ry: -12, sc: 0.81 };
-  if (k === -3)
-    return { x: -1.24 * sp, y: 18 - 0.32 * sp, z: -115, rz: -15.5, ry: 18, sc: 0.77 };
+/**
+ * 11-Card 3D Spiral Gallery Pose (Viewport-Responsive Helical Spiral)
+ * - Active card (d = 0) sits front-and-center at Z = +185px.
+ * - All 10 surrounding cards (d = -5..+5) wind outward & upward along an airy,
+ *   perspective-compensated 3D helical spiral gallery so every card is clearly
+ *   visible and fills large desktop monitors harmoniously without lopsided gaps.
+ */
+function sampleSpiralGalleryPose(
+  d: number,
+  total: number,
+  stageW: number,
+  stageH: number,
+  breath: number
+) {
+  const halfSpan = total / 2; // 5.5 for 11 cards
+  const theta = (d / halfSpan) * Math.PI; // [-π .. +π], seamless at ±5.5 back apex
+  const sinT = Math.sin(theta);
+  const cosT = Math.cos(theta);
 
-  const ang = k * 0.95;
-  const rad = 80 + (Math.abs(k) - 4) * 14;
-  return {
-    x: Math.cos(ang) * rad,
-    y: 18 + Math.sin(ang) * 26,
-    z: -125 - (Math.abs(k) - 3) * 22,
-    rz: (k % 2 === 0 ? 1 : -1) * 6.5,
-    ry: -Math.cos(ang) * 14,
-    sc: Math.max(0.74, 0.79 - (Math.abs(k) - 3) * 0.025),
-  };
-}
+  // Compute available clear corridor between Left & Right Crystal Glass panels
+  const panelInset =
+    stageW >= 1536 ? 402 : stageW >= 1280 ? 368 : stageW >= 1024 ? 326 : 40;
+  const availHalfW = Math.max(230, stageW * 0.5 - panelInset);
 
-function sampleClusterPose(d: number, breath: number) {
-  const k0 = Math.floor(d);
-  const k1 = Math.ceil(d);
-  const p0 = getClusterSlot(k0);
-  const p1 = getClusterSlot(k1);
-  const f = d - k0;
-  return {
-    x: lerp(p0.x, p1.x, f) * breath,
-    y: 18 + (lerp(p0.y, p1.y, f) - 18) * breath,
-    z: lerp(p0.z, p1.z, f),
-    rz: lerp(p0.rz, p1.rz, f),
-    ry: lerp(p0.ry, p1.ry, f),
-    sc: lerp(p0.sc, p1.sc, f),
-  };
+  // Responsive horizontal & vertical spiral radii
+  const spiralRx = Math.min(468, Math.max(248, availHalfW * 0.84)) * breath;
+  const vScale = Math.min(1.16, Math.max(0.74, stageH / 860));
+
+  // Depth progression from +185px (front spotlight) down to -235px (deep upper crown)
+  const z = lerp(-235, 185, (cosT + 1) * 0.5);
+  const perspComp = (1280 - z) / 1280;
+
+  // Perspective-compensated X so left & right spiral arms span exact symmetric screen width
+  const screenX = sinT * spiralRx;
+  const x = screenX * perspComp;
+
+  // Helical spiral vertical curve:
+  // - Front spotlight sits slightly below center (+44px * vScale)
+  // - Back crown rises into upper gallery (-168px * vScale)
+  // - Helical twist (-54px * sinT) creates an authentic diagonal S-spiral swirl
+  const crownRise = (1 - cosT) * 0.5; // 0 at front (d=0), 1 at deep back (d=±5.5)
+  const y =
+    (44 - crownRise * 176 - sinT * 52 * (1 - crownRise * 0.35)) *
+    vScale *
+    breath;
+
+  // Subtle tangential banking & inward gallery 3D orientation on spiral track
+  const rz = sinT * 10.5 * (0.45 + 0.55 * ((cosT + 1) * 0.5));
+  const ry = -sinT * 24;
+  const sc = lerp(0.73, 1.07, Math.pow((cosT + 1) * 0.5, 0.88));
+
+  return { x, y, z, rz, ry, sc };
 }
 
 function RoyalCardBackSvg({ idx }: { idx: number }) {
@@ -200,7 +398,8 @@ function RoyalCardBackSvg({ idx }: { idx: number }) {
   );
 }
 
-const DEFAULT_HERO_INDEX = 8; // Mốc 09 • Nhà Tây Sơn — Quang Trung (Nguyễn Huệ)
+const DEFAULT_HERO_INDEX = 6; // Mốc 07 • Hoàng Đế Lê Thánh Tông (thẻ trung tâm dẫn đầu dải lụa lượn trọn 1 vòng 360° rồi về lại tâm show-up 3D)
+const COLLAPSE_DELAY_MS = 5000; // 5 giây sau khi rời vùng hover mới tản bài về trạng thái tầng 3D
 
 export function Home3DStage({
   eras = CANONICAL_11_ERAS,
@@ -215,76 +414,82 @@ export function Home3DStage({
 }) {
   const router = useRouter();
   const N = heroes.length;
+  const defaultCarouselIdx = Math.min(DEFAULT_HERO_INDEX, Math.max(0, N - 1));
 
-  // UI state (only re-renders when active hero, book filter, or mobile tab changes)
-  const [activeIdx, setActiveIdx] = useState<number>(
-    Math.min(DEFAULT_HERO_INDEX, Math.max(0, N - 1))
-  );
+  const [activeIdx, setActiveIdx] = useState<number>(defaultCarouselIdx);
   const [displayedHero, setDisplayedHero] = useState<Home3DHeroItem>(
-    heroes[Math.min(DEFAULT_HERO_INDEX, Math.max(0, N - 1))]
+    heroes[defaultCarouselIdx]
   );
   const [titlePhase, setTitlePhase] = useState<"idle" | "exit" | "prep">("idle");
-  const [isFanOpenUI, setIsFanOpenUI] = useState<boolean>(false);
-  const [bookTab, setBookTab] = useState<"ALL" | "SACH_CHINH_SU" | "KY_THU">("ALL");
-  const [mobileTab, setMobileTab] = useState<"stage" | "left" | "right">("stage");
+  const [isCarouselOpenUI, setIsCarouselOpenUI] = useState<boolean>(false);
+  const [bookTab, setBookTab] = useState<"ALL" | "SACH_CHINH_SU" | "KY_THU">(
+    "ALL"
+  );
+  const [mobileTab, setMobileTab] = useState<"stage" | "left" | "right">(
+    "stage"
+  );
 
   // DOM refs for 60fps imperative 3D engine
   const stageRootRef = useRef<HTMLDivElement | null>(null);
   const motesCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const equatorOrbitRef = useRef<SVGSVGElement | null>(null);
-  const fanArcGuideRef = useRef<SVGSVGElement | null>(null);
+  const spiralGuideRef = useRef<SVGSVGElement | null>(null);
+  const silkRibbonSvgRef = useRef<SVGSVGElement | null>(null);
+  const silkRibbonPathRef = useRef<SVGPathElement | null>(null);
   const bgWatermarkWrapRef = useRef<HTMLDivElement | null>(null);
   const heroTitleParallaxRef = useRef<HTMLDivElement | null>(null);
   const hoverZoneRef = useRef<HTMLDivElement | null>(null);
-  const cameraRigRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<CardDomRefs[]>([]);
 
   if (cardRefs.current.length !== N) {
-    cardRefs.current = Array.from({ length: N }, (_, i) =>
-      cardRefs.current[i] || {
-        root: null,
-        plate: null,
-        frontFace: null,
-        dimOverlay: null,
-        bgImg: null,
-        glare: null,
-        innerFrame: null,
-        flatFooter: null,
-        aura: null,
-        prop: null,
-        cutout: null,
-        fx: null,
-        popBadge: null,
-      }
+    cardRefs.current = Array.from(
+      { length: N },
+      (_, i) =>
+        cardRefs.current[i] || {
+          root: null,
+          plate: null,
+          frontFace: null,
+          dimOverlay: null,
+          bgImg: null,
+          innerFrame: null,
+          flatFooter: null,
+          aura: null,
+          prop: null,
+          cutout: null,
+          fx: null,
+          popBadge: null,
+        }
     );
   }
 
-  // Mutable animation state for smooth 60fps RAF loop
+  // Mutable animation state for 60fps RAF loop
   const engineRef = useRef({
-    currentProgress: Math.min(DEFAULT_HERO_INDEX, Math.max(0, N - 1)),
-    targetProgress: Math.min(DEFAULT_HERO_INDEX, Math.max(0, N - 1)),
-    activeIdx: Math.min(DEFAULT_HERO_INDEX, Math.max(0, N - 1)),
+    currentProgress: defaultCarouselIdx,
+    targetProgress: defaultCarouselIdx,
+    assemblyAnchorIdx: defaultCarouselIdx,
+    activeIdx: defaultCarouselIdx,
     isHoveringZone: false,
-    touchOpenedFan: false,
+    touchOpenedCarousel: false,
     deckState: "IDLE" as "IDLE" | "OPENING" | "OPEN" | "REOPENING" | "CLOSING",
     animClock: 0,
-    totalDuration: 2.25, // ~1.22s gentle 360° Y-spin + ~1.03s silky center-outward card fan
+    totalDuration: 2.65, // 2.65s nhẹ nhàng, êm mượt, chỉ lượn một cung lụa ngắn (~54°) không gây chóng mặt
     hoveredCardIdx: null as number | null,
     smoothHoverBias: new Array(N).fill(0) as number[],
-    cardLocalX: 0,
-    cardLocalY: 0,
-    smoothTiltX: 0,
-    smoothTiltY: 0,
-    stageNormX: 0,
-    stageNormY: 0,
-    camRotX: 0,
-    camRotY: 0,
+    mouseNX: 0,
+    mouseNY: 0,
+    smoothMouseX: 0,
+    smoothMouseY: 0,
+    pointerX: 0,
+    pointerY: 0,
+    hasPointer: false,
+    cardTiltX: new Array(N).fill(0) as number[],
+    cardTiltY: new Array(N).fill(0) as number[],
     isDragging: false,
     dragStartX: 0,
     dragStartProgress: 0,
     dragMoved: false,
-    collapseTimer: 0 as unknown as ReturnType<typeof setTimeout>,
-    wheelSnapTimer: 0 as unknown as ReturnType<typeof setTimeout>,
+    collapseTimer: null as ReturnType<typeof setTimeout> | null,
+    wheelSnapTimer: null as ReturnType<typeof setTimeout> | null,
   });
 
   const activeHero = heroes[activeIdx] || heroes[0];
@@ -292,6 +497,15 @@ export function Home3DStage({
     () => eras.find((e) => e.code === activeHero.eraCode) || eras[0],
     [eras, activeHero.eraCode]
   );
+
+  // Clean up timers on unmount
+  useEffect(() => {
+    const eng = engineRef.current;
+    return () => {
+      if (eng.collapseTimer) clearTimeout(eng.collapseTimer);
+      if (eng.wheelSnapTimer) clearTimeout(eng.wheelSnapTimer);
+    };
+  }, []);
 
   // Staggered blur-slide cascade transition when active hero switches
   const isFirstMount = useRef(true);
@@ -310,34 +524,73 @@ export function Home3DStage({
           setTitlePhase("idle");
         });
       });
-    }, 180);
+    }, 170);
     return () => clearTimeout(t1);
   }, [activeHero]);
 
-  const selectCardByIndex = useCallback(
-    (targetIdx: number) => {
+  const triggerCarouselAssembly = useCallback(
+    (autoCollapseIfOutside = false, explicitTargetIdx?: number) => {
       const eng = engineRef.current;
-      const d = getSignedDelta(targetIdx, eng.targetProgress, N);
-      eng.targetProgress = Math.round(eng.targetProgress + d);
+      if (eng.collapseTimer) {
+        clearTimeout(eng.collapseTimer);
+        eng.collapseTimer = null;
+      }
+      if (eng.deckState === "IDLE") {
+        let idleAnchor = Math.round(eng.currentProgress) % N;
+        if (idleAnchor < 0) idleAnchor += N;
+        eng.assemblyAnchorIdx = idleAnchor;
+
+        if (explicitTargetIdx !== undefined) {
+          const d = getSignedDelta(explicitTargetIdx, eng.currentProgress, N);
+          eng.targetProgress = Math.round(eng.currentProgress + d);
+        } else {
+          eng.targetProgress = Math.round(eng.currentProgress);
+        }
+        eng.deckState = "OPENING";
+        eng.animClock = 0;
+      } else if (eng.deckState === "CLOSING") {
+        eng.deckState = "REOPENING";
+      }
+      setIsCarouselOpenUI(true);
+
+      if (autoCollapseIfOutside && !eng.isHoveringZone) {
+        eng.isHoveringZone = true;
+        eng.collapseTimer = setTimeout(() => {
+          eng.isHoveringZone = false;
+          setIsCarouselOpenUI(false);
+          eng.collapseTimer = null;
+        }, COLLAPSE_DELAY_MS);
+      }
     },
     [N]
   );
 
-  const stepDeck = useCallback((delta: number) => {
-    const eng = engineRef.current;
-    eng.targetProgress = Math.round(eng.targetProgress + delta);
-  }, []);
+  const selectCardByIndex = useCallback(
+    (targetIdx: number) => {
+      const eng = engineRef.current;
+      if (eng.deckState === "IDLE") {
+        triggerCarouselAssembly(true, targetIdx);
+        return;
+      }
+      const d = getSignedDelta(targetIdx, eng.targetProgress, N);
+      eng.targetProgress = Math.round(eng.targetProgress + d);
+      if (eng.deckState === "CLOSING") {
+        triggerCarouselAssembly(true);
+      }
+    },
+    [N, triggerCarouselAssembly]
+  );
 
-  const triggerYAxisSpinAndFan = useCallback(() => {
-    const eng = engineRef.current;
-    if (eng.deckState === "IDLE") {
-      eng.deckState = "OPENING";
-      eng.animClock = 0;
-    } else if (eng.deckState === "CLOSING") {
-      eng.deckState = eng.animClock < 0.12 ? "OPENING" : "REOPENING";
-    }
-    setIsFanOpenUI(true);
-  }, []);
+  const stepDeck = useCallback(
+    (delta: number) => {
+      const eng = engineRef.current;
+      eng.targetProgress = Math.round(eng.targetProgress + delta);
+      if (eng.deckState === "IDLE" || eng.deckState === "CLOSING") {
+        triggerCarouselAssembly(true);
+      }
+    },
+    [triggerCarouselAssembly]
+  );
 
   // Ambient Golden Firefly Motes Canvas
   useEffect(() => {
@@ -400,14 +653,17 @@ export function Home3DStage({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const eng = engineRef.current;
-      clearTimeout(eng.collapseTimer);
+      if (eng.collapseTimer) {
+        clearTimeout(eng.collapseTimer);
+        eng.collapseTimer = null;
+      }
       eng.isHoveringZone = true;
-      setIsFanOpenUI(true);
+      triggerCarouselAssembly();
       eng.targetProgress += e.deltaY * 0.0038;
-      clearTimeout(eng.wheelSnapTimer);
+      if (eng.wheelSnapTimer) clearTimeout(eng.wheelSnapTimer);
       eng.wheelSnapTimer = setTimeout(() => {
         eng.targetProgress = Math.round(eng.targetProgress);
-      }, 210);
+      }, 200);
     };
 
     const onWindowPointerMove = (e: PointerEvent) => {
@@ -451,9 +707,12 @@ export function Home3DStage({
       window.removeEventListener("pointerup", onWindowPointerUp);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [stepDeck]);
+  }, [stepDeck, triggerCarouselAssembly]);
 
-  // 60FPS Silky 3D Engine (Beat 1: Gentle 360° Vertical Y-Axis Spin -> Beat 2: Center-Outward Card Fan)
+  // 60FPS Engine:
+  // - State 1 (IDLE): Z-Axis Depth Constellation (lộn xộn có trật tự theo tầng 3D, cặp V cân đối ở giữa, KHÔNG có thẻ trung tâm)
+  // - State 2 (HOVER -> OPEN): 11 thẻ lần lượt nối đuôi nhau ghép thành 3D Circular Carousel quanh trục (mặc định Lê Thánh Tông ở giữa)
+  // - Hover-out: Giữ mở 5s rồi tản nhẹ về lại tầng 3D Constellation
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
@@ -466,9 +725,14 @@ export function Home3DStage({
 
       const eng = engineRef.current;
       const wantOpen =
-        eng.isHoveringZone || eng.isDragging || eng.touchOpenedFan;
+        eng.isHoveringZone || eng.isDragging || eng.touchOpenedCarousel;
 
       if (wantOpen && eng.deckState === "IDLE") {
+        eng.targetProgress = Math.round(eng.targetProgress);
+        eng.currentProgress = eng.targetProgress;
+        let curAnchor = eng.targetProgress % N;
+        if (curAnchor < 0) curAnchor += N;
+        eng.assemblyAnchorIdx = curAnchor;
         eng.deckState = "OPENING";
         eng.animClock = 0;
       } else if (
@@ -477,28 +741,27 @@ export function Home3DStage({
           eng.deckState === "OPENING" ||
           eng.deckState === "REOPENING")
       ) {
-        if (eng.deckState === "OPENING") {
-          eng.animClock = clamp01((eng.animClock - 0.51) / 0.49);
-        } else if (eng.deckState === "OPEN") {
-          eng.animClock = 1.0;
-        }
+        eng.targetProgress = Math.round(eng.currentProgress);
+        let curAnchor = eng.targetProgress % N;
+        if (curAnchor < 0) curAnchor += N;
+        eng.assemblyAnchorIdx = curAnchor;
         eng.deckState = "CLOSING";
       }
 
       if (eng.deckState === "OPENING") {
-        eng.animClock += dt / eng.totalDuration;
+        eng.animClock += dt / eng.totalDuration; // 2.65s lượn cung lụa êm nhẹ (~54°) + show-up 3D
         if (eng.animClock >= 1.0) {
           eng.animClock = 1.0;
           eng.deckState = "OPEN";
         }
       } else if (eng.deckState === "REOPENING") {
-        eng.animClock += dt / 0.72;
+        eng.animClock += dt / 1.75;
         if (eng.animClock >= 1.0) {
           eng.animClock = 1.0;
           eng.deckState = "OPEN";
         }
       } else if (eng.deckState === "CLOSING") {
-        eng.animClock -= dt / 0.86;
+        eng.animClock -= dt / 1.95;
         if (eng.animClock <= 0.0) {
           eng.animClock = 0.0;
           eng.deckState = "IDLE";
@@ -506,259 +769,361 @@ export function Home3DStage({
       }
 
       const u = clamp01(eng.animClock);
-      const isOpeningSeq = eng.deckState === "OPENING";
+      // Calm, non-dizzying ~54° (1.65-slot) velvet silk arc into the 3D Circular Carousel,
+      // followed seamlessly by Center Hero Show-Up + 4-Layer 3D Tách Nền Diorama!
+      const glideU = clamp01(u / 0.85);
+      const glideT = easeVelvet(glideU);
+      const inFlight = Math.sin(glideU * Math.PI);
+      const showUpU = easeVelvet(clamp01((u - 0.74) / 0.26));
+      const assemblyBell =
+        eng.deckState !== "IDLE" && eng.deckState !== "OPEN"
+          ? inFlight
+          : 0;
 
-      // Beat 1: Gentle harmonic 360° horizontal rotation around central vertical Y-axis
-      let turntableAngleRad = 0;
-      let spinBell = 0;
-      let gatherToCenterStack = 0;
+      // Frame-rate-independent smoothing (consistent velvet feel on 60Hz, 120Hz, 144Hz, and 240Hz monitors!)
+      const parallaxLerp = 1 - Math.exp(-dt * 5.0);
+      const progLerp = 1 - Math.exp(-dt * 5.4);
+      const hoverLerp = 1 - Math.exp(-dt * 9.0);
+      const tiltLerp = 1 - Math.exp(-dt * 9.5);
 
-      if (isOpeningSeq && u < 0.56) {
-        const spinU = clamp01(u / 0.55);
-        const easedSpin = easeInOutSine(spinU);
-        turntableAngleRad = -easedSpin * Math.PI * 2;
-        spinBell = Math.sin(spinU * Math.PI);
-        gatherToCenterStack = easeInOutSine(clamp01((spinU - 0.36) / 0.64));
-      } else if (isOpeningSeq && u >= 0.56) {
-        gatherToCenterStack = 1.0;
-      }
+      eng.smoothMouseX += (eng.mouseNX - eng.smoothMouseX) * parallaxLerp;
+      eng.smoothMouseY += (eng.mouseNY - eng.smoothMouseY) * parallaxLerp;
 
       if (equatorOrbitRef.current) {
-        equatorOrbitRef.current.style.opacity = (spinBell * 0.78).toFixed(3);
+        equatorOrbitRef.current.style.opacity = (assemblyBell * 0.36).toFixed(
+          3
+        );
         equatorOrbitRef.current.style.transform = `translate(-50%, -50%) scale(${(
-          0.9 +
-          spinBell * 0.16
+          0.94 +
+          assemblyBell * 0.08
         ).toFixed(3)})`;
       }
 
-      // Beat 2: Global Fan Spread Phase [0..1]
-      let globalFanPhase = 0;
-      if (isOpeningSeq) {
-        globalFanPhase = clamp01((u - 0.51) / 0.49);
-      } else if (eng.deckState === "OPEN") {
-        globalFanPhase = 1.0;
-      } else {
-        globalFanPhase = easeInOutSine(u);
-      }
-
-      if (fanArcGuideRef.current) {
-        fanArcGuideRef.current.style.opacity = (
-          clamp01((globalFanPhase - 0.25) / 0.75) * 0.85
+      if (spiralGuideRef.current) {
+        spiralGuideRef.current.style.opacity = (
+          smoothstep(0.35, 0.92, u) * 0.72
         ).toFixed(3);
       }
 
-      // Camera Rig Parallax & Holographic Tilt
-      eng.camRotY +=
-        (eng.stageNormX * (3.6 * globalFanPhase + 1.2) - eng.camRotY) * 0.065;
-      eng.camRotX +=
-        (-eng.stageNormY * (2.2 * globalFanPhase + 0.8) - eng.camRotX) * 0.065;
-      if (cameraRigRef.current) {
-        cameraRigRef.current.style.transform = `rotateX(${eng.camRotX.toFixed(
-          2
-        )}deg) rotateY(${eng.camRotY.toFixed(2)}deg)`;
+      // Frame-rate-independent Active Card Interpolation
+      eng.currentProgress +=
+        (eng.targetProgress - eng.currentProgress) * progLerp;
+      let nearestCarouselIdx = Math.round(eng.currentProgress) % N;
+      if (nearestCarouselIdx < 0) nearestCarouselIdx += N;
+      if (nearestCarouselIdx !== eng.activeIdx) {
+        eng.activeIdx = nearestCarouselIdx;
+        setActiveIdx(nearestCarouselIdx);
       }
 
-      const targetHoloX = eng.hoveredCardIdx !== null ? -eng.cardLocalY * 15 : 0;
-      const targetHoloY = eng.hoveredCardIdx !== null ? eng.cardLocalX * 18 : 0;
-      eng.smoothTiltX += (targetHoloX - eng.smoothTiltX) * 0.11;
-      eng.smoothTiltY += (targetHoloY - eng.smoothTiltY) * 0.11;
+      const stageW = stageRootRef.current?.clientWidth || 1440;
+      const stageH = stageRootRef.current?.clientHeight || 860;
+      const domCardW = stageW >= 1536 ? 184 : stageW >= 1280 ? 168 : 154;
+      const domCardH = stageW >= 1536 ? 313 : stageW >= 1280 ? 286 : 262;
+      const halfCards = Math.floor((N - 1) / 2);
+      const isCarouselInteractive = u > 0.85;
 
-      // Silky Active Card Interpolation
-      eng.currentProgress += (eng.targetProgress - eng.currentProgress) * 0.078;
-      let nearest = Math.round(eng.currentProgress) % N;
-      if (nearest < 0) nearest += N;
-      if (nearest !== eng.activeIdx) {
-        eng.activeIdx = nearest;
-        setActiveIdx(nearest);
+      // Fractional half-step crossing guard when manually spinning the Carousel in OPEN state
+      const manualHalfStep =
+        eng.deckState === "OPEN"
+          ? Math.sin(
+              Math.abs(
+                eng.currentProgress - Math.round(eng.currentProgress)
+              ) * Math.PI
+            )
+          : 0;
+      const effectiveInFlight = Math.max(inFlight, manualHalfStep * 0.55);
+
+      // Gentle ~1.65-slot (~54°) silk sweep offset (reduces travel speed >5.5x vs 360° spin — zero dizziness!)
+      const sweepOffset = -1.65 * (1 - glideT);
+
+      // Render subtle shimmering golden silk wind thread during the glide
+      if (silkRibbonSvgRef.current && silkRibbonPathRef.current) {
+        if (glideU > 0.02 && glideU < 0.98) {
+          const phiTail = -halfCards + sweepOffset;
+          const phiHead = halfCards + sweepOffset;
+          const samples = 26;
+          let dPath = "";
+          for (let sIdx = 0; sIdx <= samples; sIdx++) {
+            const tSample = sIdx / samples;
+            const phiSample = lerp(phiTail, phiHead, tSample);
+            const pt = sampleSilkRibbonStreamPose(
+              phiSample,
+              N,
+              stageW,
+              stageH,
+              1,
+              glideU,
+              inFlight
+            );
+            const mag = STAGE_PERSPECTIVE / (STAGE_PERSPECTIVE - pt.z);
+            const sx = stageW * 0.5 + pt.x * mag;
+            const sy = stageH * 0.5 + (CARD_ORIGIN_OFFSET_Y + pt.y) * mag;
+            dPath += `${sIdx === 0 ? "M" : "L"} ${sx.toFixed(1)} ${sy.toFixed(1)} `;
+          }
+          silkRibbonPathRef.current.setAttribute("d", dPath);
+          silkRibbonSvgRef.current.style.opacity = (
+            inFlight * 0.44
+          ).toFixed(3);
+        } else {
+          silkRibbonSvgRef.current.style.opacity = "0";
+        }
       }
 
-      const stageW = stageRootRef.current?.clientWidth || 1280;
-      const halfCards = Math.floor((N - 1) / 2); // 5 left + 1 center + 5 right
-      const maxFanReachX = Math.min(505, stageW * 0.41);
-      const heroClearanceX = Math.min(144, maxFanReachX * 0.3);
-      const shingleStepX =
-        halfCards > 1
-          ? (maxFanReachX - heroClearanceX) / (halfCards - 1)
-          : 82;
-      const maxFanAngleDeg = Math.min(32, 15 + halfCards * 3.2);
+      // Pass 1: Compute base 3D poses & detect the single front-most card whose [cardRect + 20px] contains the pointer!
+      const TILT_HALO_PX = 20;
+      let bestTiltIdx = -1;
+      let bestTiltSortZ = -1e9;
+      let bestTiltNX = 0;
+      let bestTiltNY = 0;
 
-      const hoveredDelta =
-        eng.hoveredCardIdx !== null
-          ? getSignedDelta(eng.hoveredCardIdx, eng.currentProgress, N)
-          : null;
-      const Z_PIVOT = -12;
+      const cardPoses = new Array<{
+        dLive: number;
+        absD: number;
+        isSelectedCard: boolean;
+        capT: number;
+        hBias: number;
+        constPose: ReturnType<typeof sampleConstellationPose>;
+        baseX: number;
+        baseY: number;
+        baseZ: number;
+        baseRZ: number;
+        baseRY: number;
+        baseRX: number;
+        baseSc: number;
+      }>(N);
 
+      for (let idx = 0; idx < N; idx++) {
+        const dLive = getSignedDelta(idx, eng.currentProgress, N);
+        const absD = Math.abs(dLive);
+        const isSelectedCard = absD < 0.34;
+
+        const dAnchor = Math.round(
+          getSignedDelta(idx, eng.assemblyAnchorIdx, N)
+        );
+        // Consecutive silk ripple order from Center Hero (0 -> -1 -> -2 -> ... -> +1)
+        const seq = (((0 - dAnchor) % N) + N) % N;
+        const capDelay = (seq / Math.max(1, N - 1)) * 0.18;
+        const capT = easeVelvet(
+          clamp01((glideU - capDelay) / Math.max(0.01, 1 - capDelay))
+        );
+        const dockT = smoothstep(0.8, 1.0, u);
+
+        const phi = dLive + sweepOffset;
+
+        const isHoveredNonSelected =
+          eng.hoveredCardIdx === idx && !isSelectedCard && isCarouselInteractive;
+
+        eng.smoothHoverBias[idx] +=
+          ((isHoveredNonSelected ? 1 : 0) - eng.smoothHoverBias[idx]) *
+          hoverLerp;
+        const hBias = eng.smoothHoverBias[idx];
+
+        const constPose = sampleConstellationPose(
+          dAnchor,
+          idx,
+          stageW,
+          stageH,
+          eng.smoothMouseX,
+          eng.smoothMouseY,
+          elapsed
+        );
+
+        const breath =
+          1 + Math.sin(elapsed * 1.05 + absD * 0.7) * 0.02 * dockT;
+        const ribbonPose = sampleSilkRibbonStreamPose(
+          phi,
+          N,
+          stageW,
+          stageH,
+          breath,
+          glideU,
+          effectiveInFlight
+        );
+
+        // Soft tangential silk banking during the gentle 54° glide
+        let silkBankRZ = 0;
+        let silkPitchRX = 0;
+        if (inFlight > 0.01) {
+          const pPrev = sampleSilkRibbonStreamPose(
+            phi - 0.18,
+            N,
+            stageW,
+            stageH,
+            1,
+            glideU,
+            effectiveInFlight
+          );
+          const pNext = sampleSilkRibbonStreamPose(
+            phi + 0.18,
+            N,
+            stageW,
+            stageH,
+            1,
+            glideU,
+            effectiveInFlight
+          );
+          const dx = pNext.x - pPrev.x;
+          const dy = pNext.y - pPrev.y;
+          const slope = dy / (Math.abs(dx) + 42);
+          silkBankRZ = Math.max(-6, Math.min(6, slope * 7)) * inFlight;
+          silkPitchRX = Math.max(-4.5, Math.min(4.5, -dy * 0.11)) * inFlight;
+        }
+
+        const phase = elapsed * 1.15 + idx * 0.82;
+        const carouselFloatY = Math.sin(phase) * 3.8 * dockT;
+        const carouselFloatX =
+          Math.cos(phase * 0.76) * 1.9 * dockT * (isSelectedCard ? 0.2 : 1);
+        const carouselFloatRZ = Math.sin(phase * 0.84) * 0.85 * dockT;
+
+        const baseX = lerp(constPose.x, ribbonPose.x + carouselFloatX, capT);
+        const baseY = lerp(constPose.y, ribbonPose.y + carouselFloatY, capT);
+        const baseZ = lerp(constPose.z, ribbonPose.z, capT);
+        const baseRZ =
+          lerp(constPose.rz, ribbonPose.rz + carouselFloatRZ, capT) +
+          silkBankRZ;
+        const baseRY = ribbonPose.ry * capT;
+        const baseRX = silkPitchRX * capT;
+        const baseSc = lerp(constPose.sc, ribbonPose.sc, capT);
+
+        cardPoses[idx] = {
+          dLive,
+          absD,
+          isSelectedCard,
+          capT,
+          hBias,
+          constPose,
+          baseX,
+          baseY,
+          baseZ,
+          baseRZ,
+          baseRY,
+          baseRX,
+          baseSc,
+        };
+
+        // Hit-test pointer against this card's exact projected screen bounding box + 20px surrounding halo!
+        if (eng.hasPointer) {
+          const selBoostZ = isSelectedCard ? 24 * showUpU : 0;
+          const effZ = baseZ + selBoostZ;
+          const effSc = baseSc * (1 + (isSelectedCard ? 0.055 * showUpU : 0));
+          const mag = STAGE_PERSPECTIVE / (STAGE_PERSPECTIVE - effZ);
+          const cardCX = stageW * 0.5 + baseX * mag;
+          const cardCY =
+            stageH * 0.5 +
+            (CARD_ORIGIN_OFFSET_Y +
+              baseY -
+              15 * hBias -
+              (isSelectedCard ? 10 * showUpU : 0)) *
+              mag;
+          const halfW = domCardW * effSc * mag * 0.5;
+          const halfH = domCardH * effSc * mag * 0.5;
+
+          const dxPtr = eng.pointerX - cardCX;
+          const dyPtr = eng.pointerY - cardCY;
+          const overX = Math.max(0, Math.abs(dxPtr) - halfW);
+          const overY = Math.max(0, Math.abs(dyPtr) - halfH);
+
+          if (overX < TILT_HALO_PX && overY < TILT_HALO_PX) {
+            const sortZ = effZ + (isSelectedCard && showUpU > 0.1 ? 80 : 0);
+            if (sortZ > bestTiltSortZ) {
+              const haloWeight =
+                (1 - overX / TILT_HALO_PX) * (1 - overY / TILT_HALO_PX);
+              bestTiltSortZ = sortZ;
+              bestTiltIdx = idx;
+              bestTiltNX =
+                Math.max(-1, Math.min(1, dxPtr / Math.max(1, halfW))) *
+                haloWeight;
+              bestTiltNY =
+                Math.max(-1, Math.min(1, dyPtr / Math.max(1, halfH))) *
+                haloWeight;
+            }
+          }
+        }
+      }
+
+      // Pass 2: Apply smoothed per-card bounded 3D mouse tilt & DOM styles
       for (let idx = 0; idx < N; idx++) {
         const node = cardRefs.current[idx];
         if (!node || !node.root) continue;
 
         const hero = heroes[idx];
         const hasCutout = Boolean(hero.cutoutUrl);
+        const cp = cardPoses[idx];
+        const {
+          absD,
+          isSelectedCard,
+          capT,
+          hBias,
+          constPose,
+          baseX,
+          baseY,
+          baseZ,
+          baseRZ,
+          baseRY,
+          baseRX,
+          baseSc,
+        } = cp;
 
-        const d = getSignedDelta(idx, eng.currentProgress, N);
-        const absD = Math.abs(d);
-        const signD = d === 0 ? 1 : d < 0 ? -1 : 1;
-        const isFrontSpotlight = absD < 0.34;
-        const normWing = absD / Math.max(1, halfCards);
+        const targetTX = idx === bestTiltIdx ? bestTiltNX : 0;
+        const targetTY = idx === bestTiltIdx ? bestTiltNY : 0;
+        eng.cardTiltX[idx] += (targetTX - eng.cardTiltX[idx]) * tiltLerp;
+        eng.cardTiltY[idx] += (targetTY - eng.cardTiltY[idx]) * tiltLerp;
+        const localTiltX = eng.cardTiltX[idx];
+        const localTiltY = eng.cardTiltY[idx];
 
-        // Center-outward velvety card-fan sweep
-        let s = 0;
-        if (isOpeningSeq) {
-          const ribbonLag = normWing * 0.14;
-          const localU = clamp01((globalFanPhase - ribbonLag) / (1 - ribbonLag));
-          s = easeOutSilk(localU);
-        } else {
-          s = globalFanPhase;
-        }
+        const selectedPop = isSelectedCard ? showUpU : 0;
+        const showUpLiftY = -10 * selectedPop;
+        const showUpBoostZ = 24 * selectedPop;
+        const showUpScale = 1 + 0.055 * selectedPop;
 
-        const isFanReady = globalFanPhase > 0.78;
-        const isThisWingHovered =
-          eng.hoveredCardIdx === idx && !isFrontSpotlight && isFanReady;
-        const isCenterHovered =
-          eng.hoveredCardIdx === idx && isFrontSpotlight && isFanReady;
+        // Strictly bounded cursor-following 3D tilt (active ONLY when cursor is inside [this card + 20px]!)
+        const tiltAmpRX = lerp(8.5, 14.5, selectedPop);
+        const tiltAmpRY = lerp(10.5, 16.5, selectedPop);
+        const interactiveTiltRX = -localTiltY * tiltAmpRX;
+        const interactiveTiltRY = localTiltX * tiltAmpRY;
 
-        eng.smoothHoverBias[idx] +=
-          ((isThisWingHovered ? 1 : 0) - eng.smoothHoverBias[idx]) * 0.11;
-        const hBias = eng.smoothHoverBias[idx];
+        const hoverLiftY = -15 * hBias;
+        const selected3DSwayY = Math.sin(elapsed * 1.35) * 2.6 * selectedPop;
+        const selected3DSwayX = Math.cos(elapsed * 1.08) * 1.4 * selectedPop;
 
-        // 1. Calm sinusoidal idle levitation
-        const phase = elapsed * 1.25 + idx * 0.85;
-        const idleAmp = lerp(1.0, 0.32, s) * (1 - spinBell * 0.85);
-        const floatY = Math.sin(phase) * 4.8 * idleAmp;
-        const floatX =
-          Math.cos(phase * 0.76) *
-          2.6 *
-          idleAmp *
-          (isFrontSpotlight ? 0.2 : 1);
-        const floatRotZ = Math.sin(phase * 0.84) * 1.3 * idleAmp;
+        const finalX = baseX;
+        const finalY = baseY + hoverLiftY + showUpLiftY;
+        const finalZ = baseZ + showUpBoostZ;
+        const finalRZ = baseRZ;
+        const finalRY = baseRY + selected3DSwayY + interactiveTiltRY;
+        const finalRX = baseRX + selected3DSwayX + interactiveTiltRX;
+        const finalSc = baseSc * showUpScale * (1 + 0.042 * hBias);
 
-        // 2. Cluster Pose -> Gathered Center Deck Stack at end of Beat 1
-        const breath =
-          1 + Math.sin(elapsed * 1.15 + absD) * 0.028 * (1 - spinBell);
-        const cPose = sampleClusterPose(d, breath);
+        const wrapLimit = halfCards + 0.48;
+        const carouselOpacity =
+          absD > wrapLimit - 0.45 && u > 0.92
+            ? clamp01((wrapLimit - absD) / 0.45)
+            : absD > 4.2 && u > 0.88
+              ? 0.78
+              : 0.95;
+        const opacity = Math.min(
+          1,
+          lerp(constPose.alpha, carouselOpacity, capT) +
+            0.14 * hBias +
+            0.05 * selectedPop
+        );
 
-        const stackPose = isFrontSpotlight
-          ? { x: 0, y: 16, z: 150, rz: 0, ry: 0, sc: 1.05 }
-          : {
-              x: d * 2.2,
-              y: 18 + absD * 0.8,
-              z: 105 - absD * 18,
-              rz: d * 0.5,
-              ry: 0,
-              sc: 0.96,
-            };
-
-        const startX = lerp(cPose.x, stackPose.x, gatherToCenterStack);
-        const startY = lerp(cPose.y, stackPose.y, gatherToCenterStack);
-        const startZ = lerp(cPose.z, stackPose.z, gatherToCenterStack);
-        const startRZ = lerp(cPose.rz, stackPose.rz, gatherToCenterStack);
-        const startRY = lerp(cPose.ry, stackPose.ry, gatherToCenterStack);
-        const startSc = lerp(cPose.sc, stackPose.sc, gatherToCenterStack);
-
-        // 3. Target 11-Card Royal Fan Pose (perspective-compensated bilateral symmetry)
-        const fanZ = isFrontSpotlight
-          ? 178
-          : 96 - absD * (220 / Math.max(1, halfCards));
-        const perspComp = (1280 - fanZ) / 1280;
-
-        let fanScreenX = 0;
-        if (absD > 0.01) {
-          fanScreenX =
-            absD <= 1
-              ? signD * absD * heroClearanceX
-              : signD * (heroClearanceX + (absD - 1) * shingleStepX);
-        }
-
-        // Accordion neighbor-parting on open fan hover
-        let neighborLift = 0;
-        if (
-          hoveredDelta !== null &&
-          Math.abs(hoveredDelta) >= 0.34 &&
-          isFanReady
-        ) {
-          const diff = d - hoveredDelta;
-          const absDiff = Math.abs(diff);
-          if (eng.hoveredCardIdx !== idx && absDiff < 3.0) {
-            const pushFalloff = 1 - absDiff / 3.0;
-            fanScreenX += Math.sign(diff) * (38 * pushFalloff) * s;
-            if (absDiff <= 1.2) neighborLift = (1 - absDiff / 1.3) * 0.32;
-          }
-        }
-
-        const fanX = fanScreenX * perspComp;
-        const fanY = 12 + Math.pow(normWing, 1.8) * 102;
-        const fanRotZ = signD * normWing * maxFanAngleDeg;
-        const fanRotY = -signD * normWing * 25;
-        const fanScale = isFrontSpotlight ? 1.07 : lerp(0.97, 0.83, normWing);
-
-        // 4. Natural wrist-arc sweep bow
-        const arcBowY = isOpeningSeq
-          ? -Math.sin(s * Math.PI) * (10 * normWing)
-          : 0;
-
-        const localX = lerp(startX, fanX, s) + floatX;
-        const localY = lerp(startY, fanY, s) + floatY + arcBowY;
-        const localZ = lerp(startZ, fanZ, s);
-        const localRZ = lerp(startRZ, fanRotZ, s) + floatRotZ;
-        const localRY = lerp(startRY, fanRotY, s);
-        const localSc = lerp(startSc, fanScale, s);
-
-        // 5. Beat 1 360° Y-axis globe rotation
-        let worldX = localX;
-        const worldY = localY;
-        let worldZ = localZ;
-        let worldRY = localRY;
-
-        if (Math.abs(turntableAngleRad) > 0.0001) {
-          const cosY = Math.cos(turntableAngleRad);
-          const sinY = Math.sin(turntableAngleRad);
-          const relZ = localZ - Z_PIVOT;
-
-          worldX = localX * cosY + relZ * sinY;
-          worldZ = Z_PIVOT - localX * sinY + relZ * cosY;
-          worldRY = localRY + (turntableAngleRad * 180) / Math.PI;
-        }
-
-        // Radial shoot-out on hovered wing card
-        const totalLift = hBias + neighborLift;
-        const radFan = (fanRotZ * Math.PI) / 180;
-        const shootX = Math.sin(radFan) * 32 * totalLift;
-        const shootY = -Math.cos(radFan) * 34 * totalLift;
-        const shootZ = 74 * hBias + 24 * neighborLift;
-
-        const holoRotX =
-          isThisWingHovered || isCenterHovered ? eng.smoothTiltX : 0;
-        const holoRotY =
-          isThisWingHovered || isCenterHovered ? eng.smoothTiltY : 0;
-
-        const finalX = worldX + shootX;
-        const finalY = worldY + shootY;
-        const finalZ = worldZ + shootZ;
-        const finalRZ = localRZ;
-        const finalRY = worldRY + holoRotY;
-        const finalSc = localSc * (1 + 0.08 * hBias + 0.025 * neighborLift);
-
-        const wrapLimit = halfCards + 0.45;
-        let opacity =
-          absD > wrapLimit - 0.55
-            ? clamp01((wrapLimit - absD) / 0.55)
-            : spinBell > 0.05
-              ? 0.96
-              : lerp(
-                  absD > 3.2 ? 0.62 : 0.93,
-                  Math.max(0.88, 1 - normWing * 0.1),
-                  s
-                );
-        opacity = Math.min(1, opacity + 0.22 * hBias);
-
-        const depthNorm = clamp01((finalZ + 190) / 370);
-        const dimAlpha = Math.max(0, (1 - depthNorm) * 0.38 - hBias * 0.28);
+        const depthNorm = clamp01((finalZ + 235) / 420);
+        const carouselDim = Math.max(
+          0,
+          (1 - depthNorm) * 0.34 - hBias * 0.24 - selectedPop * 0.35
+        );
+        const dimAlpha = lerp(constPose.dim, carouselDim, capT);
         if (node.dimOverlay) node.dimOverlay.style.opacity = dimAlpha.toFixed(2);
+
+        const dofBlur = constPose.blur * (1 - smoothstep(0.05, 0.85, capT));
 
         node.root.style.pointerEvents = opacity < 0.12 ? "none" : "auto";
         node.root.style.opacity = opacity.toFixed(3);
         node.root.style.zIndex = String(
-          Math.round(500 + finalZ) + (hBias > 0.2 ? 120 : 0)
+          Math.round(500 + finalZ) +
+            (hBias > 0.25 ? 45 : 0) +
+            (selectedPop > 0.1 ? 60 : 0)
         );
         node.root.style.transform = `translate3d(${finalX.toFixed(
           1
@@ -766,50 +1131,39 @@ export function Home3DStage({
           1
         )}px) rotateY(${finalRY.toFixed(2)}deg) rotateZ(${finalRZ.toFixed(
           2
-        )}deg) rotateX(${holoRotX.toFixed(2)}deg) scale(${finalSc.toFixed(3)})`;
+        )}deg) rotateX(${finalRX.toFixed(2)}deg) scale(${finalSc.toFixed(3)})`;
 
-        // Holographic Foil Glare
-        if (node.glare) {
-          if (eng.hoveredCardIdx === idx && isFanReady) {
-            const gx = ((eng.cardLocalX + 0.5) * 100).toFixed(1);
-            const gy = ((eng.cardLocalY + 0.5) * 100).toFixed(1);
-            node.glare.style.opacity = "0.52";
-            node.glare.style.background = `radial-gradient(circle at ${gx}% ${gy}%, rgba(255,244,196,0.65) 0%, rgba(229,188,99,0.18) 38%, transparent 70%)`;
-          } else {
-            node.glare.style.opacity = "0";
-          }
-        }
+        // 4-Layer 3D Tách Nền Diorama Pop-Out + Bounded [card + 20px] Cursor-Reactive Parallax!
+        const p = clamp01(selectedPop);
+        const constTiltWeight = 1 - capT;
 
-        // 4-Layer 3D Diorama Pop-Out
-        const popFactor = isOpeningSeq
-          ? clamp01(1 - spinBell * 1.15) * lerp(0.25, 1.0, s) +
-            (u < 0.15 ? (1 - u / 0.15) * 0.75 : 0)
-          : 1.0;
-        const p = clamp01(popFactor);
-
-        if (isFrontSpotlight && p > 0.08) {
-          const heroBreathY = (-19 - s * 4 + Math.sin(elapsed * 1.65) * 2.5) * p;
-          // Full 25-31° pedestal tilt when hero has a standing .webp cutout; gentle 6-9° tilt when full-bleed portrait
-          const tiltDeg = (hasCutout ? lerp(25, 31, s) : lerp(5, 8.5, s)) * p;
+        if (isSelectedCard && p > 0.04) {
+          const heroBreathY = (-21 + Math.sin(elapsed * 1.65) * 2.5) * p;
+          const dynamicPlateTilt =
+            (hasCutout ? 28 : 10) + -localTiltY * 8.0;
+          const tiltDeg = Math.max(4, Math.min(42, dynamicPlateTilt)) * p;
 
           if (node.plate) {
+            node.plate.style.transformOrigin = "50% 88%";
             node.plate.style.transform = `rotateX(${tiltDeg.toFixed(
               1
-            )}deg) translateY(${((hasCutout ? 5 : 2) * p).toFixed(
+            )}deg) translateY(${((hasCutout ? 6 : 2) * p).toFixed(
               1
             )}px) scale(${hasCutout ? 0.985 : 1})`;
           }
           if (node.frontFace) {
+            node.frontFace.style.filter =
+              dofBlur > 0.08 ? `blur(${dofBlur.toFixed(2)}px)` : "none";
             node.frontFace.style.borderColor = "#E5BC63";
             node.frontFace.style.boxShadow =
-              "0 28px 46px rgba(0,0,0,0.8), 0 0 28px rgba(229,188,99,0.38)";
+              "0 30px 50px rgba(0,0,0,0.82), 0 0 32px rgba(229,188,99,0.44)";
           }
           if (node.bgImg) {
             if (hasCutout) {
-              node.bgImg.style.filter = `blur(${(1.2 * p).toFixed(
+              node.bgImg.style.filter = `blur(${(1.6 * p).toFixed(
                 1
-              )}px) brightness(${(1 - 0.42 * p).toFixed(2)})`;
-              node.bgImg.style.transform = `scale(${(1 + 0.035 * p).toFixed(
+              )}px) brightness(${(1 - 0.46 * p).toFixed(2)})`;
+              node.bgImg.style.transform = `scale(${(1 + 0.04 * p).toFixed(
                 3
               )})`;
             } else {
@@ -824,74 +1178,77 @@ export function Home3DStage({
             node.flatFooter.style.opacity = (1 - p).toFixed(2);
           if (node.aura) node.aura.style.opacity = p.toFixed(2);
           if (node.prop) {
-            node.prop.style.opacity = (0.95 * p).toFixed(2);
-            node.prop.style.transform = `translateZ(${(28 * p).toFixed(
+            const propParallaxX = localTiltX * 6.0 * p;
+            const propParallaxY = localTiltY * 3.5 * p;
+            node.prop.style.opacity = (0.96 * p).toFixed(2);
+            node.prop.style.transform = `translateZ(${(30 * p).toFixed(
               1
-            )}px) translateY(${(heroBreathY * 0.55).toFixed(1)}px) scale(1.05)`;
+            )}px) translate3d(${propParallaxX.toFixed(1)}px, ${(
+              heroBreathY * 0.55 +
+              propParallaxY
+            ).toFixed(1)}px, 0) scale(1.06)`;
           }
           if (node.cutout) {
+            const cutParallaxX = localTiltX * 11.0 * p;
+            const cutParallaxY = localTiltY * 6.0 * p;
             node.cutout.style.opacity = p.toFixed(2);
-            node.cutout.style.transform = `translateZ(${(58 * p).toFixed(
+            node.cutout.style.transform = `translateZ(${(62 * p).toFixed(
               1
-            )}px) translateY(${heroBreathY.toFixed(1)}px) scale(${(
-              1 +
-              0.1 * p
-            ).toFixed(3)})`;
+            )}px) translate3d(${cutParallaxX.toFixed(1)}px, ${(
+              heroBreathY + cutParallaxY
+            ).toFixed(1)}px, 0) scale(${(1 + 0.12 * p).toFixed(3)})`;
           }
           if (node.fx) node.fx.style.opacity = p.toFixed(2);
-          if (node.popBadge) node.popBadge.style.opacity = p.toFixed(2);
-        } else if (hBias > 0.12) {
-          const wingTilt = (hasCutout ? 14 : 6) * hBias;
-          if (node.plate) {
-            node.plate.style.transform = `rotateX(${wingTilt.toFixed(
+          if (node.popBadge) {
+            const badgeParallaxX = localTiltX * 13.0 * p;
+            node.popBadge.style.opacity = p.toFixed(2);
+            node.popBadge.style.transform = `translateZ(80px) translateX(${badgeParallaxX.toFixed(
               1
-            )}deg) scale(1)`;
+            )}px)`;
           }
-          if (node.frontFace) {
-            node.frontFace.style.borderColor = "#FFE49C";
-            node.frontFace.style.boxShadow =
-              "0 22px 38px rgba(0,0,0,0.75), 0 0 22px rgba(229,188,99,0.44)";
-          }
-          if (node.bgImg && hasCutout) {
-            node.bgImg.style.filter = `brightness(${(1 - 0.28 * hBias).toFixed(
-              2
-            )})`;
-          }
-          if (node.innerFrame) node.innerFrame.style.opacity = hBias.toFixed(2);
-          if (node.flatFooter)
-            node.flatFooter.style.opacity = (1 - hBias * 0.85).toFixed(2);
-          if (node.aura)
-            node.aura.style.opacity = (hBias * 0.72).toFixed(2);
-          if (node.prop) {
-            node.prop.style.opacity = (hBias * 0.85).toFixed(2);
-            node.prop.style.transform = `translateZ(${(18 * hBias).toFixed(
-              1
-            )}px) translateY(${(-6 * hBias).toFixed(1)}px) scale(1.03)`;
-          }
-          if (node.cutout) {
-            node.cutout.style.opacity = hBias.toFixed(2);
-            node.cutout.style.transform = `translateZ(${(34 * hBias).toFixed(
-              1
-            )}px) translateY(${(-11 * hBias).toFixed(1)}px) scale(${(
-              1 +
-              0.065 * hBias
-            ).toFixed(3)})`;
-          }
-          if (node.fx) node.fx.style.opacity = (hBias * 0.8).toFixed(2);
-          if (node.popBadge) node.popBadge.style.opacity = hBias.toFixed(2);
         } else {
           if (node.plate) {
-            node.plate.style.transform = "rotateX(0deg) translateY(0px) scale(1)";
+            if (constTiltWeight > 0.005) {
+              const pRX = constPose.plateRX * constTiltWeight;
+              const pRY = constPose.plateRY * constTiltWeight;
+              node.plate.style.transformOrigin = "50% 50%";
+              node.plate.style.transform = `perspective(620px) rotateX(${pRX.toFixed(
+                2
+              )}deg) rotateY(${pRY.toFixed(2)}deg)`;
+            } else {
+              node.plate.style.transformOrigin = "50% 88%";
+              node.plate.style.transform =
+                "rotateX(0deg) translateY(0px) scale(1)";
+            }
           }
           if (node.frontFace) {
-            node.frontFace.style.borderColor = "rgba(229,188,99,0.48)";
-            node.frontFace.style.boxShadow = "0 12px 26px rgba(0,0,0,0.52)";
+            node.frontFace.style.filter =
+              dofBlur > 0.08 ? `blur(${dofBlur.toFixed(2)}px)` : "none";
+            const isIdleHero =
+              constPose.isIdleCenterAnchor && constTiltWeight > 0.25;
+            node.frontFace.style.borderColor =
+              hBias > 0.15
+                ? "rgba(255,228,156,0.92)"
+                : isIdleHero
+                  ? "rgba(229,188,99,0.88)"
+                  : "rgba(229,188,99,0.44)";
+            node.frontFace.style.boxShadow =
+              hBias > 0.15
+                ? "0 18px 34px rgba(0,0,0,0.68), 0 0 16px rgba(229,188,99,0.28)"
+                : isIdleHero
+                  ? "0 28px 52px rgba(0,0,0,0.78), 0 0 28px rgba(229,188,99,0.32)"
+                  : "0 14px 28px rgba(0,0,0,0.52)";
           }
           if (node.bgImg) {
             node.bgImg.style.filter = "none";
             node.bgImg.style.transform = "scale(1)";
           }
-          if (node.innerFrame) node.innerFrame.style.opacity = "0";
+          if (node.innerFrame) {
+            node.innerFrame.style.opacity =
+              constPose.isIdleCenterAnchor && constTiltWeight > 0.25
+                ? (0.75 * constTiltWeight).toFixed(2)
+                : "0";
+          }
           if (node.flatFooter) node.flatFooter.style.opacity = "1";
           if (node.aura) node.aura.style.opacity = "0";
           if (node.prop) {
@@ -900,10 +1257,14 @@ export function Home3DStage({
           }
           if (node.cutout) {
             node.cutout.style.opacity = "0";
-            node.cutout.style.transform = "translateZ(0px) translateY(0px) scale(1)";
+            node.cutout.style.transform =
+              "translateZ(0px) translateY(0px) scale(1)";
           }
           if (node.fx) node.fx.style.opacity = "0";
-          if (node.popBadge) node.popBadge.style.opacity = "0";
+          if (node.popBadge) {
+            node.popBadge.style.opacity = "0";
+            node.popBadge.style.transform = "translateZ(78px)";
+          }
         }
       }
 
@@ -924,8 +1285,16 @@ export function Home3DStage({
 
     return [...filtered]
       .sort((a, b) => {
-        const aHero = a.linkedSlugs.includes(activeHero.slug) ? 2 : a.linkedEraCodes.includes(activeHero.eraCode) ? 1 : 0;
-        const bHero = b.linkedSlugs.includes(activeHero.slug) ? 2 : b.linkedEraCodes.includes(activeHero.eraCode) ? 1 : 0;
+        const aHero = a.linkedSlugs.includes(activeHero.slug)
+          ? 2
+          : a.linkedEraCodes.includes(activeHero.eraCode)
+            ? 1
+            : 0;
+        const bHero = b.linkedSlugs.includes(activeHero.slug)
+          ? 2
+          : b.linkedEraCodes.includes(activeHero.eraCode)
+            ? 1
+            : 0;
         return bHero - aHero;
       })
       .slice(0, 4);
@@ -945,32 +1314,39 @@ export function Home3DStage({
     <div
       ref={stageRootRef}
       onClick={() => {
-        if (engineRef.current.touchOpenedFan) {
-          engineRef.current.touchOpenedFan = false;
-          setIsFanOpenUI(false);
+        if (engineRef.current.touchOpenedCarousel) {
+          engineRef.current.touchOpenedCarousel = false;
+          setIsCarouselOpenUI(false);
         }
       }}
       onMouseMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        engineRef.current.stageNormX = nx;
-        engineRef.current.stageNormY = ny;
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const nx = px / rect.width - 0.5;
+        const ny = py / rect.height - 0.5;
+
+        engineRef.current.pointerX = px;
+        engineRef.current.pointerY = py;
+        engineRef.current.hasPointer = true;
+        engineRef.current.mouseNX = nx;
+        engineRef.current.mouseNY = ny;
 
         if (bgWatermarkWrapRef.current) {
           bgWatermarkWrapRef.current.style.transform = `translate3d(${(
-            -nx * 22
-          ).toFixed(1)}px, calc(-50% + ${(-ny * 12).toFixed(1)}px), 0)`;
+            -nx * 16
+          ).toFixed(1)}px, calc(-50% + ${(-ny * 8).toFixed(1)}px), 0)`;
         }
         if (heroTitleParallaxRef.current) {
           heroTitleParallaxRef.current.style.transform = `translate3d(${(
-            nx * 8
-          ).toFixed(1)}px, ${(ny * 5).toFixed(1)}px, 0)`;
+            nx * 4
+          ).toFixed(1)}px, ${(ny * 3).toFixed(1)}px, 0)`;
         }
       }}
       onMouseLeave={() => {
-        engineRef.current.stageNormX = 0;
-        engineRef.current.stageNormY = 0;
+        engineRef.current.hasPointer = false;
+        engineRef.current.mouseNX = 0;
+        engineRef.current.mouseNY = 0;
       }}
       className="dvkt-stage-root relative w-full h-full overflow-hidden bg-[#13291A] text-[#F8F8F4] select-none"
     >
@@ -989,7 +1365,7 @@ export function Home3DStage({
 
       {/* Vòng Tinh Đồ Astrolabe xoay chậm phía sau */}
       <svg
-        className="stage-astrolabe-spin pointer-events-none absolute left-1/2 top-[55%] w-[520px] h-[520px] xl:w-[580px] xl:h-[580px] opacity-[0.14] z-[2]"
+        className="stage-astrolabe-spin pointer-events-none absolute left-1/2 top-[53%] w-[540px] h-[540px] xl:w-[640px] xl:h-[640px] 2xl:w-[720px] 2xl:h-[720px] opacity-[0.13] z-[2]"
         viewBox="0 0 500 500"
         fill="none"
       >
@@ -1019,10 +1395,70 @@ export function Home3DStage({
         />
       </svg>
 
-      {/* Vòng Quỹ Đạo Ngang Trục Đứng Y (Sáng nhẹ khi cụm thẻ xoay 1 vòng ở Nhịp 1) */}
+      {/* Đường Quỹ Đạo Vòng Tròn 3D (Hiện mượt khi 11 thẻ nối đuôi nhau tạo vòng tròn) */}
+      <svg
+        ref={spiralGuideRef}
+        className="pointer-events-none absolute left-1/2 top-[51%] -translate-x-1/2 -translate-y-1/2 w-[920px] xl:w-[1060px] h-[420px] z-[3] opacity-0 transition-opacity duration-300"
+        viewBox="0 0 1000 420"
+        fill="none"
+      >
+        <defs>
+          <linearGradient
+            id="dvktSpiralTrackGrad"
+            x1="0%"
+            y1="50%"
+            x2="100%"
+            y2="50%"
+          >
+            <stop offset="0%" stopColor="#E5BC63" stopOpacity="0.04" />
+            <stop offset="22%" stopColor="#E5BC63" stopOpacity="0.32" />
+            <stop offset="50%" stopColor="#FFE8A3" stopOpacity="0.48" />
+            <stop offset="78%" stopColor="#E5BC63" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#E5BC63" stopOpacity="0.04" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 500 96 C 770 86, 915 162, 855 244 C 790 326, 585 338, 500 322 C 415 306, 210 342, 145 256 C 85 174, 230 106, 500 96 Z"
+          stroke="url(#dvktSpiralTrackGrad)"
+          strokeWidth="1.2"
+          strokeDasharray="5 7"
+        />
+      </svg>
+
+      {/* Dải Tơ Lụa Hoàng Kim (Uốn lượn mềm mại dẫn hướng khi 11 thẻ bay nối đuôi nhau) */}
+      <svg
+        ref={silkRibbonSvgRef}
+        className="pointer-events-none absolute inset-0 w-full h-full z-[6] opacity-0"
+        fill="none"
+      >
+        <defs>
+          <linearGradient
+            id="dvktSilkStreamGrad"
+            x1="0%"
+            y1="50%"
+            x2="100%"
+            y2="50%"
+          >
+            <stop offset="0%" stopColor="#E5BC63" stopOpacity="0.0" />
+            <stop offset="20%" stopColor="#E5BC63" stopOpacity="0.38" />
+            <stop offset="52%" stopColor="#FFF2C6" stopOpacity="0.72" />
+            <stop offset="82%" stopColor="#E5BC63" stopOpacity="0.38" />
+            <stop offset="100%" stopColor="#E5BC63" stopOpacity="0.0" />
+          </linearGradient>
+        </defs>
+        <path
+          ref={silkRibbonPathRef}
+          d=""
+          stroke="url(#dvktSilkStreamGrad)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray="8 6"
+        />
+      </svg>
       <svg
         ref={equatorOrbitRef}
-        className="pointer-events-none absolute left-1/2 top-[57%] -translate-x-1/2 -translate-y-1/2 w-[480px] h-[150px] z-[6] opacity-0"
+        className="pointer-events-none absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-[520px] h-[160px] z-[6] opacity-0"
         viewBox="0 0 480 150"
         fill="none"
       >
@@ -1044,49 +1480,13 @@ export function Home3DStage({
         />
       </svg>
 
-      {/* Đường Cung Quạt Hoàng Kim (Hiện mượt khi 11 thẻ xòe ra từ tâm) */}
-      <svg
-        ref={fanArcGuideRef}
-        className="pointer-events-none absolute left-1/2 top-[57%] -translate-x-1/2 -translate-y-1/2 w-[1060px] h-[350px] z-[3] opacity-0 transition-opacity duration-500"
-        viewBox="0 0 1040 350"
-        fill="none"
-      >
-        <defs>
-          <linearGradient
-            id="dvktFanRibbonGrad"
-            x1="0%"
-            y1="0%"
-            x2="100%"
-            y2="0%"
-          >
-            <stop offset="0%" stopColor="#E5BC63" stopOpacity="0" />
-            <stop offset="18%" stopColor="#E5BC63" stopOpacity="0.38" />
-            <stop offset="50%" stopColor="#FFE8A3" stopOpacity="0.68" />
-            <stop offset="82%" stopColor="#E5BC63" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#E5BC63" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M 60 245 Q 520 40 980 245"
-          stroke="url(#dvktFanRibbonGrad)"
-          strokeWidth="1.4"
-          strokeDasharray="5 6"
-        />
-        <path
-          d="M 120 276 Q 520 92 920 276"
-          stroke="url(#dvktFanRibbonGrad)"
-          strokeWidth="0.9"
-          strokeOpacity="0.48"
-        />
-      </svg>
-
       {/* CHỮ CHÌM KHỔNG LỒ ĐỘNG THEO NHÂN VẬT */}
       <div
         ref={bgWatermarkWrapRef}
         className="pointer-events-none absolute inset-x-0 top-[49%] -translate-y-1/2 flex justify-center overflow-hidden z-[3] transition-transform duration-500"
       >
         <div
-          className={`watermark-transition font-serif font-black uppercase tracking-[0.12em] text-[60px] sm:text-[98px] lg:text-[122px] leading-none text-[#E5BC63]/[0.058] whitespace-nowrap select-none ${
+          className={`watermark-transition font-serif font-black uppercase tracking-[0.12em] text-[60px] sm:text-[98px] lg:text-[126px] 2xl:text-[148px] leading-none text-[#E5BC63]/[0.055] whitespace-nowrap select-none ${
             titlePhase === "exit" ? "watermark-exit" : ""
           }`}
         >
@@ -1118,7 +1518,7 @@ export function Home3DStage({
         ))}
       </div>
 
-      {/* TIÊU ĐỀ NHÂN VẬT TRUNG TÂM (Đung đưa nhẹ & Hiệu ứng chuyển chữ mượt) */}
+      {/* TIÊU ĐỀ NHÂN VẬT TRUNG TÂM */}
       <div
         className={`${
           mobileTab === "stage" ? "flex" : "hidden lg:flex"
@@ -1138,7 +1538,7 @@ export function Home3DStage({
 
             <h1
               style={{ transitionDelay: "50ms" }}
-              className={`hero-text-item hero-name-shimmer mt-1 font-serif font-bold text-2xl sm:text-[31px] xl:text-[34px] leading-tight tracking-tight ${titleAnimClass}`}
+              className={`hero-text-item hero-name-shimmer mt-1 font-serif font-bold text-2xl sm:text-[31px] xl:text-[35px] leading-tight tracking-tight ${titleAnimClass}`}
             >
               {displayedHero.fullName}
             </h1>
@@ -1154,7 +1554,7 @@ export function Home3DStage({
       </div>
 
       {/* =====================================================================
-          LỚP Z-10: SÂN KHẤU 11 THẺ BÀI 3D (XOAY TRỤC ĐỨNG NHẸ -> XÒE BÀI TỪ TÂM)
+          LỚP Z-10: SÂN KHẤU 11 THẺ BÀI (TẦNG 3D CONSTELLATION -> VÒNG TRÒN 3D)
           ===================================================================== */}
       <div
         className={`${
@@ -1163,35 +1563,45 @@ export function Home3DStage({
       >
         {/* Quầng sáng bệ trung tâm */}
         <div
-          className="pointer-events-none absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-80 h-72 rounded-full blur-3xl"
+          className="pointer-events-none absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-96 h-80 rounded-full blur-3xl"
           style={{
             background:
               "radial-gradient(circle, rgba(229,188,99,0.26) 0%, rgba(31,68,41,0.08) 55%, transparent 76%)",
           }}
         />
 
-        {/* Vùng tương tác chống giật (Anti-flicker Hover & Drag Zone) */}
+        {/* Vùng Hover & Drag (Giữ vòng tròn 5s sau khi rời chuột khỏi vùng này) */}
         <div
           ref={hoverZoneRef}
           onPointerEnter={(e) => {
             if (e.pointerType === "touch") return;
             const eng = engineRef.current;
-            clearTimeout(eng.collapseTimer);
+            if (eng.collapseTimer) {
+              clearTimeout(eng.collapseTimer);
+              eng.collapseTimer = null;
+            }
             eng.isHoveringZone = true;
-            triggerYAxisSpinAndFan();
+            triggerCarouselAssembly();
           }}
           onPointerLeave={(e) => {
             if (e.pointerType === "touch") return;
             const eng = engineRef.current;
             eng.hoveredCardIdx = null;
-            clearTimeout(eng.collapseTimer);
+            if (eng.collapseTimer) clearTimeout(eng.collapseTimer);
             eng.collapseTimer = setTimeout(() => {
               eng.isHoveringZone = false;
-              setIsFanOpenUI(false);
-            }, 320);
+              setIsCarouselOpenUI(false);
+              eng.collapseTimer = null;
+            }, COLLAPSE_DELAY_MS);
           }}
           onPointerDown={(e) => {
             const eng = engineRef.current;
+            if (eng.collapseTimer) {
+              clearTimeout(eng.collapseTimer);
+              eng.collapseTimer = null;
+            }
+            eng.isHoveringZone = true;
+            triggerCarouselAssembly();
             eng.isDragging = true;
             eng.dragMoved = false;
             eng.dragStartX = e.clientX;
@@ -1199,257 +1609,230 @@ export function Home3DStage({
           }}
           className="preserve-3d pointer-events-auto relative flex items-center justify-center cursor-grab active:cursor-grabbing touch-none"
           style={{
-            width: "min(1040px, 88vw)",
-            height: "430px",
-            marginTop: "20px",
+            width: "min(1380px, 92vw)",
+            height: "min(760px, 80vh)",
+            marginTop: "24px",
           }}
         >
-          <div
-            ref={cameraRigRef}
-            className="preserve-3d relative flex items-center justify-center"
-          >
-            {/* Khung neo 11 thẻ bài Full-Height tỉ lệ 1:1.70 (Không cắt chân tranh) */}
-            <div className="preserve-3d relative w-[154px] h-[262px] xl:w-[162px] xl:h-[275px]">
-              {heroes.map((hero, idx) => {
-                const numLabel = String(idx + 1).padStart(2, "0");
+          {/* Khung neo 11 thẻ bài Full-Height tỉ lệ 1:1.70 (Tự động phóng cân đối trên màn lớn 2xl) */}
+          <div className="preserve-3d relative w-[154px] h-[262px] xl:w-[168px] xl:h-[286px] 2xl:w-[184px] 2xl:h-[313px]">
+            {heroes.map((hero, idx) => {
+              const numLabel = String(idx + 1).padStart(2, "0");
 
-                return (
+              return (
+                <div
+                  key={hero.slug}
+                  ref={(el) => {
+                    cardRefs.current[idx].root = el;
+                  }}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType !== "touch") {
+                      engineRef.current.hoveredCardIdx = idx;
+                    }
+                  }}
+                  onPointerLeave={() => {
+                    if (engineRef.current.hoveredCardIdx === idx) {
+                      engineRef.current.hoveredCardIdx = null;
+                    }
+                  }}
+                  onClick={(e) => {
+                    const eng = engineRef.current;
+                    if (eng.dragMoved) return;
+                    e.stopPropagation();
+
+                    if (eng.deckState === "IDLE") {
+                      eng.touchOpenedCarousel = true;
+                      triggerCarouselAssembly();
+                      return;
+                    }
+
+                    const d = getSignedDelta(idx, eng.targetProgress, N);
+                    if (Math.abs(d) < 0.28) {
+                      router.push(`/nhan-vat/${hero.slug}`);
+                    } else {
+                      eng.targetProgress = Math.round(eng.targetProgress + d);
+                    }
+                  }}
+                  className="preserve-3d absolute inset-0 cursor-pointer will-change-transform"
+                >
+                  {/* THẺ 2 MẶT 3D */}
                   <div
-                    key={hero.slug}
                     ref={(el) => {
-                      cardRefs.current[idx].root = el;
+                      cardRefs.current[idx].plate = el;
                     }}
-                    onPointerEnter={(e) => {
-                      if (e.pointerType !== "touch") {
-                        engineRef.current.hoveredCardIdx = idx;
-                      }
-                    }}
-                    onPointerMove={(e) => {
-                      if (e.pointerType === "touch") return;
-                      const eng = engineRef.current;
-                      eng.hoveredCardIdx = idx;
-                      const r = e.currentTarget.getBoundingClientRect();
-                      eng.cardLocalX = Math.max(
-                        -0.5,
-                        Math.min(0.5, (e.clientX - r.left) / Math.max(1, r.width) - 0.5)
-                      );
-                      eng.cardLocalY = Math.max(
-                        -0.5,
-                        Math.min(0.5, (e.clientY - r.top) / Math.max(1, r.height) - 0.5)
-                      );
-                    }}
-                    onPointerLeave={() => {
-                      if (engineRef.current.hoveredCardIdx === idx) {
-                        engineRef.current.hoveredCardIdx = null;
-                      }
-                    }}
-                    onClick={(e) => {
-                      const eng = engineRef.current;
-                      if (eng.dragMoved) return;
-                      e.stopPropagation();
-
-                      if (eng.deckState === "IDLE") {
-                        eng.touchOpenedFan = true;
-                        triggerYAxisSpinAndFan();
-                        return;
-                      }
-
-                      const d = getSignedDelta(idx, eng.targetProgress, N);
-                      if (Math.abs(d) < 0.28) {
-                        router.push(`/nhan-vat/${hero.slug}`);
-                      } else {
-                        eng.targetProgress = Math.round(eng.targetProgress + d);
-                      }
-                    }}
-                    className="preserve-3d absolute inset-0 cursor-pointer will-change-transform"
+                    className="card-plate preserve-3d relative w-full h-full"
                   >
-                    {/* THẺ 2 MẶT 3D */}
+                    {/* MẶT TRƯỚC: FULL-HEIGHT 1:1.70 */}
                     <div
                       ref={(el) => {
-                        cardRefs.current[idx].plate = el;
+                        cardRefs.current[idx].frontFace = el;
                       }}
-                      className="card-plate preserve-3d relative w-full h-full"
+                      className="card-front-face backface-hidden absolute inset-0 rounded-2xl overflow-hidden bg-[#1D3524] border border-[#E5BC63]/55 shadow-2xl"
                     >
-                      {/* MẶT TRƯỚC: FULL-HEIGHT 1:1.70 */}
+                      <img
+                        ref={(el) => {
+                          cardRefs.current[idx].bgImg = el;
+                        }}
+                        src={hero.imageUrl}
+                        alt={hero.shortName}
+                        draggable={false}
+                        className="absolute inset-0 w-full h-full object-cover object-center"
+                      />
+
                       <div
                         ref={(el) => {
-                          cardRefs.current[idx].frontFace = el;
+                          cardRefs.current[idx].dimOverlay = el;
                         }}
-                        className="card-front-face backface-hidden absolute inset-0 rounded-2xl overflow-hidden bg-[#1D3524] border border-[#E5BC63]/55 shadow-2xl"
-                      >
-                        <img
-                          ref={(el) => {
-                            cardRefs.current[idx].bgImg = el;
-                          }}
-                          src={hero.imageUrl}
-                          alt={hero.shortName}
-                          draggable={false}
-                          className="absolute inset-0 w-full h-full object-cover object-center"
-                        />
+                        className="pointer-events-none absolute inset-0 bg-black opacity-0"
+                      />
 
-                        <div
-                          ref={(el) => {
-                            cardRefs.current[idx].dimOverlay = el;
-                          }}
-                          className="pointer-events-none absolute inset-0 bg-black opacity-0"
-                        />
-                        <div
-                          ref={(el) => {
-                            cardRefs.current[idx].glare = el;
-                          }}
-                          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 mix-blend-screen"
-                        />
-
-                        <div
-                          className="card-sheen-sweep pointer-events-none absolute inset-y-0 w-14 bg-gradient-to-r from-transparent via-[#FFE9A6]/28 to-transparent"
-                          style={{
-                            animationDelay: `${(idx * 0.42).toFixed(2)}s`,
-                          }}
-                        />
-
-                        <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/45 border border-[#E5BC63]/35 text-[10px] font-mono text-[#E5BC63]">
-                          {numLabel}
-                        </div>
-
-                        <div
-                          ref={(el) => {
-                            cardRefs.current[idx].innerFrame = el;
-                          }}
-                          className="absolute inset-2 rounded-xl border border-[#E5BC63]/55 pointer-events-none opacity-0 transition-opacity duration-300"
-                        />
-
-                        <div
-                          ref={(el) => {
-                            cardRefs.current[idx].flatFooter = el;
-                          }}
-                          className="pointer-events-none absolute inset-x-0 bottom-0 pt-9 pb-2 px-2 bg-gradient-to-t from-[#09150E]/92 via-[#0D1F14]/55 to-transparent text-center transition-opacity duration-300"
-                        >
-                          <div className="text-[9.5px] font-medium text-[#D6E4D9]/90 truncate drop-shadow">
-                            {hero.eraFooter}
-                          </div>
-                          <div className="text-xs font-serif font-bold text-[#FFFDF7] truncate drop-shadow">
-                            {hero.shortName}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* MẶT SAU: LƯNG THẺ TRỐNG ĐỒNG ĐÔNG SƠN HOÀNG KIM */}
-                      <div className="card-back-face backface-hidden absolute inset-0 rounded-2xl overflow-hidden border border-[#E5BC63]/75 shadow-2xl">
-                        <RoyalCardBackSvg idx={idx} />
-                      </div>
-                    </div>
-
-                    {/* LỚP 2: HÀO QUANG & ĐẠO CỤ 3D (.webp) */}
-                    <div
-                      ref={(el) => {
-                        cardRefs.current[idx].aura = el;
-                      }}
-                      className="backface-hidden pointer-events-none absolute inset-0 flex items-center justify-center opacity-0"
-                      style={{ transform: "translateZ(24px)" }}
-                    >
                       <div
-                        className="w-36 h-36 rounded-full border-[1.5px] border-dashed"
+                        className="card-sheen-sweep pointer-events-none absolute inset-y-0 w-14 bg-gradient-to-r from-transparent via-[#FFE9A6]/24 to-transparent"
                         style={{
-                          borderColor: hero.accent,
-                          boxShadow: `0 0 28px ${hero.accent}55`,
+                          animationDelay: `${(idx * 0.42).toFixed(2)}s`,
                         }}
                       />
-                    </div>
 
-                    {hero.propUrl && (
+                      <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/45 border border-[#E5BC63]/35 text-[10px] font-mono text-[#E5BC63]">
+                        {numLabel}
+                      </div>
+
                       <div
                         ref={(el) => {
-                          cardRefs.current[idx].prop = el;
+                          cardRefs.current[idx].innerFrame = el;
                         }}
-                        className="card-prop backface-hidden pointer-events-none absolute inset-0 opacity-0"
-                      >
-                        <img
-                          src={hero.propUrl}
-                          alt=""
-                          draggable={false}
-                          className="w-full h-full object-cover object-center drop-shadow-[0_12px_16px_rgba(0,0,0,0.65)]"
-                        />
-                      </div>
-                    )}
+                        className="absolute inset-2 rounded-xl border border-[#E5BC63]/55 pointer-events-none opacity-0 transition-opacity duration-300"
+                      />
 
-                    {/* LỚP 3: NHÂN VẬT TÁCH NỀN 3D POP-OUT (.webp) */}
-                    {hero.cutoutUrl && (
                       <div
                         ref={(el) => {
-                          cardRefs.current[idx].cutout = el;
+                          cardRefs.current[idx].flatFooter = el;
                         }}
-                        className="card-cutout backface-hidden pointer-events-none absolute inset-0 opacity-0"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 pt-9 pb-2 px-2 bg-gradient-to-t from-[#09150E]/92 via-[#0D1F14]/55 to-transparent text-center transition-opacity duration-300"
                       >
-                        <img
-                          src={hero.cutoutUrl}
-                          alt=""
-                          draggable={false}
-                          className="w-full h-full object-cover object-center drop-shadow-[0_20px_22px_rgba(0,0,0,0.85)]"
-                        />
+                        <div className="text-[9.5px] font-medium text-[#D6E4D9]/90 truncate drop-shadow">
+                          {hero.eraFooter}
+                        </div>
+                        <div className="text-xs font-serif font-bold text-[#FFFDF7] truncate drop-shadow">
+                          {hero.shortName}
+                        </div>
                       </div>
-                    )}
-
-                    {/* LỚP 4: HẠT HIỆU ỨNG TIỀN CẢNH & BẢNG TÊN NỔI 3D */}
-                    <div
-                      ref={(el) => {
-                        cardRefs.current[idx].fx = el;
-                      }}
-                      className="backface-hidden pointer-events-none absolute inset-0 overflow-visible opacity-0 transition-opacity duration-300"
-                    >
-                      {hero.fx === "petals" ? (
-                        <>
-                          <span className="stage-petal-anim absolute left-[16%] top-2 w-2.5 h-2 rounded-full bg-[#FFB7C5] shadow-[0_0_6px_#FFB7C5]" />
-                          <span
-                            className="stage-petal-anim absolute right-[18%] top-4 w-2 h-1.5 rounded-full bg-[#FFD1DC]"
-                            style={{ animationDelay: "1s" }}
-                          />
-                          <span
-                            className="stage-petal-anim absolute left-[50%] top-0 w-2.5 h-2 rounded-full bg-[#FFA6B8]"
-                            style={{ animationDelay: "1.9s" }}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <span
-                            className="stage-ember-anim absolute left-[18%] bottom-12 w-1.5 h-1.5 rounded-full"
-                            style={{
-                              background: hero.accent,
-                              boxShadow: `0 0 8px ${hero.accent}`,
-                            }}
-                          />
-                          <span
-                            className="stage-ember-anim absolute right-[20%] bottom-16 w-1.5 h-1.5 rounded-full bg-[#FFE9A6]"
-                            style={{ animationDelay: "0.9s" }}
-                          />
-                          <span
-                            className="stage-ember-anim absolute left-[48%] bottom-10 w-1.5 h-1.5 rounded-full"
-                            style={{
-                              background: hero.accent,
-                              animationDelay: "1.7s",
-                            }}
-                          />
-                        </>
-                      )}
                     </div>
 
-                    <div
-                      ref={(el) => {
-                        cardRefs.current[idx].popBadge = el;
-                      }}
-                      className="backface-hidden pointer-events-none absolute inset-x-1.5 -bottom-1.5 rounded-xl px-2 py-1.5 text-center bg-[#122A1B]/95 border border-[#E5BC63] shadow-[0_12px_26px_rgba(0,0,0,0.8)] opacity-0 transition-opacity duration-300"
-                      style={{ transform: "translateZ(78px)" }}
-                    >
-                      <div className="text-[9px] font-semibold tracking-wide uppercase text-[#E5BC63] truncate">
-                        {hero.eraFooter}
-                      </div>
-                      <div className="text-xs font-serif font-bold text-[#F8F8F4] truncate">
-                        {hero.shortName} →
-                      </div>
+                    {/* MẶT SAU: LƯNG THẺ TRỐNG ĐỒNG ĐÔNG SƠN HOÀNG KIM */}
+                    <div className="card-back-face backface-hidden absolute inset-0 rounded-2xl overflow-hidden border border-[#E5BC63]/75 shadow-2xl">
+                      <RoyalCardBackSvg idx={idx} />
                     </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  {/* LỚP 2..4: CHỈ BẬT 3D MOTION CHO THẺ ĐANG ĐƯỢC CHỌN */}
+                  <div
+                    ref={(el) => {
+                      cardRefs.current[idx].aura = el;
+                    }}
+                    className="backface-hidden pointer-events-none absolute inset-0 flex items-center justify-center opacity-0"
+                    style={{ transform: "translateZ(24px)" }}
+                  >
+                    <div
+                      className="w-36 h-36 2xl:w-40 2xl:h-40 rounded-full border-[1.5px] border-dashed"
+                      style={{
+                        borderColor: hero.accent,
+                        boxShadow: `0 0 28px ${hero.accent}55`,
+                      }}
+                    />
+                  </div>
+
+                  {hero.propUrl && (
+                    <div
+                      ref={(el) => {
+                        cardRefs.current[idx].prop = el;
+                      }}
+                      className="card-prop backface-hidden pointer-events-none absolute inset-0 opacity-0"
+                    >
+                      <img
+                        src={hero.propUrl}
+                        alt=""
+                        draggable={false}
+                        className="w-full h-full object-cover object-center drop-shadow-[0_12px_16px_rgba(0,0,0,0.65)]"
+                      />
+                    </div>
+                  )}
+
+                  {hero.cutoutUrl && (
+                    <div
+                      ref={(el) => {
+                        cardRefs.current[idx].cutout = el;
+                      }}
+                      className="card-cutout backface-hidden pointer-events-none absolute inset-0 opacity-0"
+                    >
+                      <img
+                        src={hero.cutoutUrl}
+                        alt=""
+                        draggable={false}
+                        className="w-full h-full object-cover object-center drop-shadow-[0_20px_22px_rgba(0,0,0,0.85)]"
+                      />
+                    </div>
+                  )}
+
+                  <div
+                    ref={(el) => {
+                      cardRefs.current[idx].fx = el;
+                    }}
+                    className="backface-hidden pointer-events-none absolute inset-0 overflow-visible opacity-0 transition-opacity duration-300"
+                  >
+                    {hero.fx === "petals" ? (
+                      <>
+                        <span className="stage-petal-anim absolute left-[16%] top-2 w-2.5 h-2 rounded-full bg-[#FFB7C5] shadow-[0_0_6px_#FFB7C5]" />
+                        <span
+                          className="stage-petal-anim absolute right-[18%] top-4 w-2 h-1.5 rounded-full bg-[#FFD1DC]"
+                          style={{ animationDelay: "1s" }}
+                        />
+                        <span
+                          className="stage-petal-anim absolute left-[50%] top-0 w-2.5 h-2 rounded-full bg-[#FFA6B8]"
+                          style={{ animationDelay: "1.9s" }}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <span
+                          className="stage-ember-anim absolute left-[18%] bottom-12 w-1.5 h-1.5 rounded-full"
+                          style={{
+                            background: hero.accent,
+                            boxShadow: `0 0 8px ${hero.accent}`,
+                          }}
+                        />
+                        <span
+                          className="stage-ember-anim absolute right-[20%] bottom-16 w-1.5 h-1.5 rounded-full bg-[#FFE9A6]"
+                          style={{ animationDelay: "0.9s" }}
+                        />
+                        <span
+                          className="stage-ember-anim absolute left-[48%] bottom-10 w-1.5 h-1.5 rounded-full"
+                          style={{
+                            background: hero.accent,
+                            animationDelay: "1.7s",
+                          }}
+                        />
+                      </>
+                    )}
+                  </div>
+
+                  <div
+                    ref={(el) => {
+                      cardRefs.current[idx].popBadge = el;
+                    }}
+                    className="backface-hidden pointer-events-none absolute inset-x-1.5 -bottom-1.5 rounded-xl px-2 py-1.5 text-center bg-[#122A1B]/95 border border-[#E5BC63] shadow-[0_12px_26px_rgba(0,0,0,0.8)] opacity-0 transition-opacity duration-300"
+                    style={{ transform: "translateZ(78px)" }}
+                  >
+                    <div className="text-[9px] font-semibold tracking-wide uppercase text-[#E5BC63] truncate">
+                      {hero.eraFooter}
+                    </div>
+                    <div className="text-xs font-serif font-bold text-[#F8F8F4] truncate">
+                      {hero.shortName} →
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -1461,7 +1844,7 @@ export function Home3DStage({
         className={`${
           mobileTab === "left"
             ? "flex inset-x-4 top-12 bottom-20"
-            : "hidden lg:flex left-4 xl:left-5 top-3.5 bottom-3.5 w-[312px] xl:w-[348px]"
+            : "hidden lg:flex left-4 xl:left-5 top-3.5 bottom-3.5 w-[316px] xl:w-[360px] 2xl:w-[382px]"
         } flex-col justify-between absolute z-30 rounded-[24px] p-3.5 xl:p-4 crystal-liquid-glass`}
       >
         <div className="flex-1 min-h-0 flex flex-col">
@@ -1500,7 +1883,7 @@ export function Home3DStage({
                       if (mobileTab === "left") setMobileTab("stage");
                     }
                   }}
-                  className={`relative w-full text-left pl-5 pr-2 py-1 xl:py-1.5 rounded-xl transition flex items-center justify-between gap-1.5 cursor-pointer text-[11.5px] leading-snug ${
+                  className={`relative w-full text-left pl-5 pr-2 py-1 xl:py-1.5 rounded-xl transition flex items-center justify-between gap-2 cursor-pointer text-[11.5px] leading-snug ${
                     isSelected
                       ? "crystal-item-active font-semibold text-[#F8F8F4]"
                       : "text-white/75 hover:text-white hover:bg-white/[0.04]"
@@ -1547,7 +1930,7 @@ export function Home3DStage({
             </Link>
             <Link
               href={`/nhan-vat/${activeHero.slug}`}
-              className="hover:underline truncate max-w-[165px]"
+              className="hover:underline truncate max-w-[175px]"
             >
               {activeHero.shortName} →
             </Link>
@@ -1562,7 +1945,7 @@ export function Home3DStage({
         className={`${
           mobileTab === "right"
             ? "flex inset-x-4 top-12 bottom-20"
-            : "hidden lg:flex right-4 xl:right-5 top-3.5 bottom-3.5 w-[300px] xl:w-[330px]"
+            : "hidden lg:flex right-4 xl:right-5 top-3.5 bottom-3.5 w-[304px] xl:w-[336px] 2xl:w-[356px]"
         } flex-col justify-between absolute z-30 rounded-[24px] p-3.5 xl:p-4 crystal-liquid-glass`}
       >
         <div className="flex-1 min-h-0 flex flex-col">
@@ -1756,9 +2139,9 @@ export function Home3DStage({
 
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 text-xs px-3">
           <span className="font-mono text-[10.5px] sm:text-[11px] font-medium text-[#E5BC63]/95 text-center">
-            {isFanOpenUI
-              ? `${activeNumLabel} / ${totalNumLabel} • LƯỚT CHUỘT TRÊN QUẠT ĐỂ RẼ THẺ • LĂN CHUỘT HOẶC BẤM ĐỂ CHỌN`
-              : `${activeNumLabel} / ${totalNumLabel} • RÊ CHUỘT VÀO CỤM THẺ ĐỂ XOAY NHẸ & XÒE BÀI TỪ TÂM`}
+            {isCarouselOpenUI
+              ? `${activeNumLabel} / ${totalNumLabel} • KÉO HOẶC CHỌN THẺ TRÊN VÒNG TRÒN 3D • RỜI CHUỘT 5S SẼ TẢN VỀ TẦNG 3D`
+              : `${activeNumLabel} / ${totalNumLabel} • RÊ CHUỘT VÀO CỤM THẺ ĐỂ HỘI TỤ THÀNH VÒNG TRÒN 3D`}
           </span>
           <Link
             href={`/nhan-vat/${activeHero.slug}`}

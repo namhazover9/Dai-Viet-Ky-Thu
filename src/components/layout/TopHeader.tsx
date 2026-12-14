@@ -34,6 +34,8 @@ export function TopHeader() {
   const [results, setResults] = useState<SearchItem[]>([]);
   const [userName, setUserName] = useState<string | null>(null);
   const [emailInput, setEmailInput] = useState("");
+  const [homeChromeVisible, setHomeChromeVisible] = useState(false);
+  const [homeChromeImmediate, setHomeChromeImmediate] = useState(false);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("dvkt_theme");
@@ -94,6 +96,36 @@ export function TopHeader() {
 
   const isHome3D = pathname === "/";
 
+  useEffect(() => {
+    if (!isHome3D) {
+      setHomeChromeVisible(true);
+      setHomeChromeImmediate(true);
+      return;
+    }
+
+    setHomeChromeVisible(false);
+    setHomeChromeImmediate(false);
+
+    const onIntroChrome = (e: Event) => {
+      const detail = (e as CustomEvent<{ visible?: boolean; immediate?: boolean }>)
+        .detail;
+      if (detail?.visible) {
+        setHomeChromeImmediate(Boolean(detail.immediate));
+        setHomeChromeVisible(true);
+      }
+    };
+    window.addEventListener("dvkt-home-intro-chrome", onIntroChrome);
+    const fallbackTimer = setTimeout(() => {
+      setHomeChromeImmediate(false);
+      setHomeChromeVisible(true);
+    }, 6800);
+
+    return () => {
+      window.removeEventListener("dvkt-home-intro-chrome", onIntroChrome);
+      clearTimeout(fallbackTimer);
+    };
+  }, [isHome3D]);
+
   const navItems = [
     { href: "/", label: "Trang chủ 3D" },
     { href: "/trieu-dai", label: "Triều đại" },
@@ -107,7 +139,15 @@ export function TopHeader() {
       <header
         className={
           isHome3D
-            ? "relative z-40 w-full shrink-0 bg-[#142B1B]/75 backdrop-blur-md text-[#F8F8F4] border-b border-white/15"
+            ? `relative z-40 w-full shrink-0 bg-[#142B1B]/75 backdrop-blur-md text-[#F8F8F4] border-b border-white/15 will-change-transform ${
+                homeChromeImmediate
+                  ? ""
+                  : "transition-[transform,opacity] duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+              } ${
+                homeChromeVisible
+                  ? "translate-y-0 opacity-100"
+                  : "-translate-y-full opacity-0 pointer-events-none"
+              }`
             : "sticky top-0 z-40 w-full bg-[#1F4429] text-[#F8F8F4] border-b-[1.5px] border-gold shadow-sm"
         }
       >

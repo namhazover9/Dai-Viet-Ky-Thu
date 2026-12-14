@@ -18,8 +18,10 @@ export interface Home3DHeroItem {
   sub: string;
   watermark: string;
   imageUrl: string;
+  stageBgUrl?: string | null;
   propUrl: string | null;
   cutoutUrl: string | null;
+  hasBespokeDiorama?: boolean;
   accent: string;
   fx: "embers" | "petals";
 }
@@ -266,8 +268,10 @@ export const CANONICAL_11_HEROES: Home3DHeroItem[] = [
     sub: "Danh nhân Văn hóa Thế giới • Kiệt tác Đoạn Trường Tân Thanh (Truyện Kiều)",
     watermark: "NGUYỄN DU",
     imageUrl: "/images/nguyendu.jpg",
-    propUrl: null,
+    stageBgUrl: "/images/cutouts/nguyen-du-bg.webp",
+    propUrl: "/images/cutouts/nguyen-du-kieu.webp",
     cutoutUrl: "/images/cutouts/nguyen-du.webp",
+    hasBespokeDiorama: true,
     accent: "#F7A8B8",
     fx: "petals",
   },

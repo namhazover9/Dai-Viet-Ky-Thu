@@ -310,27 +310,27 @@ function renderAuraBySlug(slug: string) {
    ========================================================================== */
 
 const BLOSSOMS = [
-  { x: 156, y: 95, r: 9.5, delay: 250, rot: 12 },
-  { x: 192, y: 74, r: 11, delay: 330, rot: -18 },
-  { x: 230, y: 50, r: 10, delay: 420, rot: 25 },
-  { x: 260, y: 27, r: 8.5, delay: 510, rot: -8 },
-  { x: 204, y: 34, r: 9.5, delay: 460, rot: 15 },
-  { x: 223, y: 15, r: 8, delay: 550, rot: -22 },
-  { x: 246, y: 68, r: 9, delay: 520, rot: 30 },
-  { x: 156, y: 42, r: 9, delay: 470, rot: -14 },
-  { x: 82, y: 74, r: 10, delay: 340, rot: 20 },
-  { x: 42, y: 44, r: 9.5, delay: 460, rot: -16 },
-  { x: 56, y: 20, r: 8, delay: 540, rot: 10 },
+  { x: 158, y: 103, r: 9.5, delay: 250, rot: 12 },
+  { x: 194, y: 80, r: 11, delay: 330, rot: -18 },
+  { x: 232, y: 54, r: 10, delay: 420, rot: 25 },
+  { x: 262, y: 30, r: 8.5, delay: 510, rot: -8 },
+  { x: 206, y: 38, r: 9.5, delay: 460, rot: 15 },
+  { x: 225, y: 18, r: 8, delay: 550, rot: -22 },
+  { x: 248, y: 74, r: 9, delay: 520, rot: 30 },
+  { x: 158, y: 46, r: 9, delay: 470, rot: -14 },
+  { x: 82, y: 78, r: 10, delay: 340, rot: 20 },
+  { x: 42, y: 48, r: 9.5, delay: 460, rot: -16 },
+  { x: 56, y: 22, r: 8, delay: 540, rot: 10 },
 ];
 
 const BUDS = [
-  { x: 174, y: 84, delay: 300 },
-  { x: 214, y: 60, delay: 390 },
-  { x: 268, y: 59, delay: 580 },
-  { x: 148, y: 66, delay: 380 },
-  { x: 64, y: 54, delay: 410 },
-  { x: 20, y: 27, delay: 560 },
-  { x: 188, y: 52, delay: 430 },
+  { x: 176, y: 90, delay: 300 },
+  { x: 216, y: 66, delay: 390 },
+  { x: 268, y: 64, delay: 580 },
+  { x: 150, y: 72, delay: 380 },
+  { x: 64, y: 58, delay: 410 },
+  { x: 20, y: 30, delay: 560 },
+  { x: 190, y: 56, delay: 430 },
 ];
 
 const MIDGROUND_PETALS = [
@@ -342,10 +342,11 @@ const MIDGROUND_PETALS = [
 ];
 
 const FOREGROUND_PETALS = [
-  { left: "84%", top: "12%", dur: "3.1s", delay: "0.45s", size: 11 },
-  { left: "54%", top: "6%", dur: "3.7s", delay: "1.15s", size: 9.5 },
-  { left: "92%", top: "26%", dur: "2.9s", delay: "1.75s", size: 8.5 },
-  { left: "38%", top: "16%", dur: "3.5s", delay: "2.2s", size: 10 },
+  { left: "84%", top: "10%", dur: "3.1s", delay: "0.35s", size: 10.5 },
+  { left: "54%", top: "5%", dur: "3.7s", delay: "1.05s", size: 9 },
+  { left: "92%", top: "24%", dur: "2.9s", delay: "1.65s", size: 8.5 },
+  { left: "34%", top: "14%", dur: "3.5s", delay: "2.1s", size: 9.5 },
+  { left: "68%", top: "18%", dur: "3.3s", delay: "0.75s", size: 8 },
 ];
 
 function PeachBlossomSvg({
@@ -418,221 +419,268 @@ function NguyenDuGrowingDiorama({ active }: { active: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none select-none absolute inset-x-[-28%] top-[-20%] bottom-[4%] overflow-visible"
-      style={{
-        transform: active
-          ? "translateZ(26px) translateY(-10px)"
-          : "translateZ(2px) translateY(6px)",
-        transformStyle: "preserve-3d",
-        transition: "transform 500ms cubic-bezier(0.22, 1, 0.36, 1)",
-      }}
+      className="pointer-events-none select-none absolute inset-x-[-28%] top-[-14%] bottom-[6%] overflow-visible"
+      style={{ transformStyle: "preserve-3d" }}
     >
-      {/* Ánh trăng giấy dó ấm dịu phía sau để tôn rõ cành đào nâu & lan can đỏ trên nền xanh rừng */}
+      {/* -------------------------------------------------------------------
+          TẦNG 2A (Z = 14px): ÁNH TRĂNG GIẤY DÓ & KHUNG TRANH MỰC TÀU TỰ VẼ NÉT
+          ------------------------------------------------------------------- */}
       <div
-        className={`absolute left-[14%] right-[10%] top-[12%] bottom-[16%] rounded-full blur-2xl transition-opacity duration-500 ${
-          active ? "opacity-90" : "opacity-0"
-        }`}
+        className="absolute inset-0 overflow-visible"
         style={{
-          background:
-            "radial-gradient(circle, rgba(252,238,208,0.68) 0%, rgba(244,184,196,0.32) 52%, transparent 78%)",
+          transform: active
+            ? "translateZ(14px) translateY(-8px)"
+            : "translateZ(2px) translateY(6px)",
+          transition: "transform 480ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
-      />
-
-      <svg
-        viewBox="0 0 280 300"
-        className="w-full h-full overflow-visible drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]"
       >
-        <defs>
-          {/* Gradient chân cột lan can mờ dần xuống dưới giống hệt nét vẽ trong nguyendu.jpg */}
-          <linearGradient id="nd-fence-post" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#9E3B37" stopOpacity="1" />
-            <stop offset="68%" stopColor="#8C312D" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#722421" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="nd-fence-rail" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#B84B46" />
-            <stop offset="50%" stopColor="#9C3935" />
-            <stop offset="100%" stopColor="#7D2A27" />
-          </linearGradient>
-        </defs>
-
-        {/* 1. KHUNG TRANH MỰC TÀU MẢNH PHÍA SAU (Mở nhẹ từ tâm như khung gốc) */}
-        <rect
-          x="64"
-          y="48"
-          width="136"
-          height="184"
-          fill="none"
-          stroke="#EAD8C0"
-          strokeWidth="1.4"
-          strokeOpacity={active ? 0.55 : 0}
+        <div
+          className={`absolute left-[14%] right-[10%] top-[12%] bottom-[16%] rounded-full blur-2xl transition-opacity duration-500 ${
+            active ? "opacity-90" : "opacity-0"
+          }`}
           style={{
-            transformOrigin: "132px 140px",
-            transform: active ? "scale(1)" : "scale(0.84)",
-            transition: "all 460ms cubic-bezier(0.22, 1, 0.36, 1) 40ms",
+            background:
+              "radial-gradient(circle, rgba(252,238,208,0.7) 0%, rgba(244,184,196,0.34) 52%, transparent 78%)",
           }}
         />
 
-        {/* 2. HÀNG RÀO / LAN CAN GỖ SƠN SON ĐỎ MỞ RA BÊN TRÁI */}
-        <g
-          style={{
-            transformOrigin: "118px 175px",
-            transform: active
-              ? "scaleX(1) translateX(0px)"
-              : "scaleX(0.12) translateX(24px)",
-            opacity: active ? 1 : 0,
-            transition: active
-              ? "transform 500ms cubic-bezier(0.22, 1, 0.36, 1) 60ms, opacity 260ms ease-out 60ms"
-              : "transform 200ms ease-in 0ms, opacity 150ms ease-in 0ms",
-          }}
-        >
-          {/* Cột dọc lan can đỏ */}
-          <rect x="14" y="160" width="11" height="72" rx="1.5" fill="url(#nd-fence-post)" />
-          <rect x="52" y="160" width="11" height="76" rx="1.5" fill="url(#nd-fence-post)" />
-          <rect x="90" y="160" width="10" height="68" rx="1.5" fill="url(#nd-fence-post)" />
-          {/* Thanh xà phụ bên dưới */}
-          <rect x="4" y="182" width="112" height="5" rx="1.5" fill="#7D2926" opacity="0.9" />
-          {/* Thanh tay vịn sơn son chính */}
+        <svg viewBox="0 0 280 340" className="w-full h-full overflow-visible">
+          {/* Khung tranh mực tàu viền ánh ngà tự vẽ nét chạy quanh chu vi (khớp khung gốc nguyendu.jpg) */}
           <rect
-            x="0"
-            y="153"
-            width="120"
-            height="12"
-            rx="2"
-            fill="url(#nd-fence-rail)"
-            stroke="#DF8E88"
-            strokeWidth="0.7"
-            strokeOpacity="0.65"
-          />
-          {/* Đầu trụ trang trí cổ truyền */}
-          <rect x="12" y="148" width="15" height="5" rx="1.5" fill="#C45650" />
-          <rect x="50" y="148" width="15" height="5" rx="1.5" fill="#C45650" />
-        </g>
-
-        {/* 3. CÀNH ĐÀO CỔ THỤ MỌC DẦN TỪ GỐC TỚI NGỌN (2 lớp: viền sáng ánh trăng + lõi vỏ cây nâu mực) */}
-        <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-          {/* Cành chính vươn dài sang góc trên phải */}
-          <path
-            d="M 106 164 C 124 126, 158 96, 198 72 C 226 56, 248 38, 270 18"
+            x="76"
+            y="68"
+            width="98"
+            height="168"
+            fill="rgba(252, 240, 222, 0.08)"
+            stroke="#EAD8C0"
+            strokeWidth="1.6"
             pathLength={1}
-            stroke="#EAD6BE"
-            strokeWidth="7.4"
-            strokeOpacity="0.55"
-            style={branchStyle(30, 560)}
-          />
-          <path
-            d="M 106 164 C 124 126, 158 96, 198 72 C 226 56, 248 38, 270 18"
-            pathLength={1}
-            stroke="#3A2D28"
-            strokeWidth="5.4"
-            style={branchStyle(30, 560)}
-          />
-
-          {/* Cành vươn sang bên trái phía trên đầu nàng Kiều */}
-          <path
-            d="M 118 130 C 102 96, 76 66, 38 42 C 26 35, 16 27, 8 19"
-            pathLength={1}
-            stroke="#EAD6BE"
-            strokeWidth="5.2"
-            strokeOpacity="0.5"
-            style={branchStyle(120, 520)}
-          />
-          <path
-            d="M 118 130 C 102 96, 76 66, 38 42 C 26 35, 16 27, 8 19"
-            pathLength={1}
-            stroke="#3A2D28"
-            strokeWidth="3.6"
-            style={branchStyle(120, 520)}
-          />
-
-          {/* Nhánh con vươn thẳng lên trời bên phải */}
-          <path
-            d="M 176 85 C 186 58, 204 34, 226 11"
-            pathLength={1}
-            stroke="#463731"
-            strokeWidth="2.8"
-            style={branchStyle(210, 440)}
-          />
-
-          {/* Nhánh ngang đỡ chùm hoa bên phải */}
-          <path
-            d="M 204 69 C 226 73, 250 69, 274 58"
-            pathLength={1}
-            stroke="#463731"
-            strokeWidth="2.4"
-            style={branchStyle(260, 420)}
-          />
-
-          {/* Nhánh non giữa đỉnh thẻ */}
-          <path
-            d="M 148 104 C 146 76, 150 52, 160 28"
-            pathLength={1}
-            stroke="#463731"
-            strokeWidth="2.3"
-            style={branchStyle(230, 420)}
-          />
-
-          {/* Nhánh non góc trên trái */}
-          <path
-            d="M 74 68 C 68 48, 61 31, 54 14"
-            pathLength={1}
-            stroke="#463731"
-            strokeWidth="2.1"
-            style={branchStyle(270, 400)}
-          />
-        </g>
-
-        {/* 4. NỤ ĐÀO HỒNG THẮM BẬT MẦM */}
-        {BUDS.map((b, idx) => (
-          <circle
-            key={idx}
-            cx={b.x}
-            cy={b.y}
-            r="3.2"
-            fill="#FF9EB5"
-            stroke="#FFF0F3"
-            strokeWidth="0.7"
+            strokeDasharray={1}
+            strokeDashoffset={active ? 0 : 1}
             style={{
-              transformOrigin: `${b.x}px ${b.y}px`,
-              transform: active ? "scale(1)" : "scale(0)",
+              opacity: active ? 0.78 : 0,
+              filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.42))",
+              transition: active
+                ? "stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1) 20ms, opacity 220ms ease-out 20ms"
+                : "stroke-dashoffset 180ms ease-in 0ms, opacity 150ms ease-in 0ms",
+            }}
+          />
+        </svg>
+      </div>
+
+      {/* -------------------------------------------------------------------
+          TẦNG 2B (Z = 23px): HÀNG RÀO / LAN CAN GỖ SƠN SON ĐỎ TRƯỢT MỞ SANG TRÁI
+          ------------------------------------------------------------------- */}
+      <div
+        className="absolute inset-0 overflow-visible"
+        style={{
+          transform: active
+            ? "translateZ(23px) translateY(-10px)"
+            : "translateZ(4px) translateY(6px)",
+          transition: "transform 500ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      >
+        <svg
+          viewBox="0 0 280 340"
+          className="w-full h-full overflow-visible drop-shadow-[0_6px_12px_rgba(0,0,0,0.46)]"
+        >
+          <defs>
+            <linearGradient id="nd-fence-post" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#A63E3A" stopOpacity="1" />
+              <stop offset="68%" stopColor="#8E322E" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="#722421" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="nd-fence-rail" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#C1504A" />
+              <stop offset="50%" stopColor="#9E3A36" />
+              <stop offset="100%" stopColor="#7D2A27" />
+            </linearGradient>
+          </defs>
+
+          <g
+            style={{
+              transformOrigin: "116px 176px",
+              transform: active
+                ? "scaleX(1) translateX(0px)"
+                : "scaleX(0.12) translateX(24px)",
               opacity: active ? 1 : 0,
               transition: active
-                ? `transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1) ${b.delay}ms, opacity 200ms ease-out ${b.delay}ms`
-                : "all 150ms ease-in 0ms",
+                ? "transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 70ms, opacity 260ms ease-out 70ms"
+                : "transform 200ms ease-in 0ms, opacity 150ms ease-in 0ms",
             }}
-          />
-        ))}
+          >
+            {/* Cột dọc lan can đỏ mờ dần xuống chân giống tranh gốc */}
+            <rect x="14" y="164" width="11" height="74" rx="1.5" fill="url(#nd-fence-post)" />
+            <rect x="52" y="164" width="11" height="78" rx="1.5" fill="url(#nd-fence-post)" />
+            <rect x="88" y="164" width="10" height="70" rx="1.5" fill="url(#nd-fence-post)" />
+            {/* Thanh xà ngang bên dưới */}
+            <rect x="4" y="186" width="110" height="5" rx="1.5" fill="#7D2926" opacity="0.9" />
+            {/* Thanh tay vịn sơn son chính */}
+            <rect
+              x="0"
+              y="157"
+              width="118"
+              height="12"
+              rx="2"
+              fill="url(#nd-fence-rail)"
+              stroke="#E69A94"
+              strokeWidth="0.75"
+              strokeOpacity="0.7"
+            />
+            {/* Đầu trụ trang trí cổ truyền */}
+            <rect x="12" y="152" width="15" height="5" rx="1.5" fill="#C95953" />
+            <rect x="50" y="152" width="15" height="5" rx="1.5" fill="#C95953" />
+          </g>
+        </svg>
+      </div>
 
-        {/* 5. HOA ĐÀO 5 CÁNH BUNG NỞ NỐI TIẾP */}
-        {BLOSSOMS.map((fl, idx) => (
-          <PeachBlossomSvg
-            key={idx}
-            x={fl.x}
-            y={fl.y}
-            r={fl.r}
-            delay={fl.delay}
-            rot={fl.rot}
-            active={active}
-          />
-        ))}
-      </svg>
+      {/* -------------------------------------------------------------------
+          TẦNG 2C (Z = 33px): CÀNH ĐÀO CỔ THỤ MỌC DẦN & HOA ĐÀO 5 CÁNH NỞ TUẦN TỰ
+          (Nằm nổi phía trước Lan can đỏ & phía sau Nàng Thúy Kiều Z = 46px)
+          ------------------------------------------------------------------- */}
+      <div
+        className="absolute inset-0 overflow-visible"
+        style={{
+          transform: active
+            ? "translateZ(33px) translateY(-12px)"
+            : "translateZ(6px) translateY(6px)",
+          transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      >
+        <svg
+          viewBox="0 0 280 340"
+          className="w-full h-full overflow-visible drop-shadow-[0_6px_12px_rgba(0,0,0,0.48)]"
+        >
+          <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+            {/* Cành chính vươn dài từ sau vai trái nàng Kiều lên góc trên phải */}
+            <path
+              d="M 96 168 C 118 130, 156 102, 198 78 C 226 62, 248 42, 270 20"
+              pathLength={1}
+              stroke="#EAD6BE"
+              strokeWidth="7.4"
+              strokeOpacity={active ? 0.58 : 0}
+              style={branchStyle(40, 560)}
+            />
+            <path
+              d="M 96 168 C 118 130, 156 102, 198 78 C 226 62, 248 42, 270 20"
+              pathLength={1}
+              stroke="#3A2D28"
+              strokeWidth="5.4"
+              strokeOpacity={active ? 1 : 0}
+              style={branchStyle(40, 560)}
+            />
 
-      {/* 6. CÁNH HOA ĐÀO RƠI LỚP GIỮA (Sau lưng Nguyễn Du) */}
-      {active &&
-        MIDGROUND_PETALS.map((p, i) => (
-          <span
-            key={i}
-            className="dvkt-petal absolute block rounded-tl-full rounded-br-full bg-gradient-to-br from-[#FFD6E0] to-[#F28CA0] shadow-[0_0_6px_rgba(255,183,197,0.7)]"
-            style={{
-              left: p.left,
-              top: p.top,
-              width: `${p.size}px`,
-              height: `${Math.round(p.size * 0.68)}px`,
-              animationDuration: p.dur,
-              animationDelay: p.delay,
-            }}
-          />
-        ))}
+            {/* Cành vươn sang bên trái phía trên đầu nàng Kiều */}
+            <path
+              d="M 114 134 C 98 100, 74 70, 38 46 C 26 39, 16 31, 8 22"
+              pathLength={1}
+              stroke="#EAD6BE"
+              strokeWidth="5.2"
+              strokeOpacity={active ? 0.52 : 0}
+              style={branchStyle(125, 520)}
+            />
+            <path
+              d="M 114 134 C 98 100, 74 70, 38 46 C 26 39, 16 31, 8 22"
+              pathLength={1}
+              stroke="#3A2D28"
+              strokeWidth="3.6"
+              strokeOpacity={active ? 1 : 0}
+              style={branchStyle(125, 520)}
+            />
+
+            {/* Nhánh con vươn thẳng lên trời bên phải */}
+            <path
+              d="M 178 90 C 188 62, 206 38, 228 14"
+              pathLength={1}
+              stroke="#463731"
+              strokeWidth="2.8"
+              strokeOpacity={active ? 1 : 0}
+              style={branchStyle(215, 440)}
+            />
+
+            {/* Nhánh ngang đỡ chùm hoa bên phải */}
+            <path
+              d="M 206 74 C 228 78, 250 74, 274 63"
+              pathLength={1}
+              stroke="#463731"
+              strokeWidth="2.4"
+              strokeOpacity={active ? 1 : 0}
+              style={branchStyle(265, 420)}
+            />
+
+            {/* Nhánh non giữa đỉnh thẻ */}
+            <path
+              d="M 150 110 C 148 80, 152 56, 162 32"
+              pathLength={1}
+              stroke="#463731"
+              strokeWidth="2.3"
+              strokeOpacity={active ? 1 : 0}
+              style={branchStyle(235, 420)}
+            />
+
+            {/* Nhánh non góc trên trái */}
+            <path
+              d="M 74 72 C 68 52, 61 35, 54 16"
+              pathLength={1}
+              stroke="#463731"
+              strokeWidth="2.1"
+              strokeOpacity={active ? 1 : 0}
+              style={branchStyle(275, 400)}
+            />
+          </g>
+
+          {/* Nụ đào hồng thắm bật mầm */}
+          {BUDS.map((b, idx) => (
+            <circle
+              key={idx}
+              cx={b.x}
+              cy={b.y}
+              r="3.2"
+              fill="#FF9EB5"
+              stroke="#FFF0F3"
+              strokeWidth="0.7"
+              style={{
+                transformOrigin: `${b.x}px ${b.y}px`,
+                transform: active ? "scale(1)" : "scale(0)",
+                opacity: active ? 1 : 0,
+                transition: active
+                  ? `transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1) ${b.delay}ms, opacity 200ms ease-out ${b.delay}ms`
+                  : "all 150ms ease-in 0ms",
+              }}
+            />
+          ))}
+
+          {/* Hoa đào 5 cánh bung nở nối tiếp */}
+          {BLOSSOMS.map((fl, idx) => (
+            <PeachBlossomSvg
+              key={idx}
+              x={fl.x}
+              y={fl.y}
+              r={fl.r}
+              delay={fl.delay}
+              rot={fl.rot}
+              active={active}
+            />
+          ))}
+        </svg>
+
+        {/* Cánh hoa đào rơi lớp giữa (Sau lưng Nàng Kiều & Nguyễn Du) */}
+        {active &&
+          MIDGROUND_PETALS.map((p, i) => (
+            <span
+              key={i}
+              className="dvkt-petal absolute block rounded-tl-full rounded-br-full bg-gradient-to-br from-[#FFD6E0] to-[#F28CA0] shadow-[0_0_6px_rgba(255,183,197,0.7)]"
+              style={{
+                left: p.left,
+                top: p.top,
+                width: `${p.size}px`,
+                height: `${Math.round(p.size * 0.68)}px`,
+                animationDuration: p.dur,
+                animationDelay: p.delay,
+              }}
+            />
+          ))}
+      </div>
     </div>
   );
 }

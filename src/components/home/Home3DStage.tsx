@@ -16,6 +16,10 @@ import {
   Home3DEraItem,
   Home3DHeroItem,
 } from "./home-3d-data";
+import {
+  CharacterBackAura,
+  NguyenDuForegroundPetals,
+} from "./CharacterBackAura";
 
 interface CardDomRefs {
   root: HTMLDivElement | null;
@@ -23,6 +27,7 @@ interface CardDomRefs {
   frontFace: HTMLDivElement | null;
   dimOverlay: HTMLDivElement | null;
   bgImg: HTMLImageElement | null;
+  cleanBgImg: HTMLImageElement | null;
   innerFrame: HTMLDivElement | null;
   flatFooter: HTMLDivElement | null;
   aura: HTMLDivElement | null;
@@ -422,6 +427,9 @@ export function Home3DStage({
   );
   const [titlePhase, setTitlePhase] = useState<"idle" | "exit" | "prep">("idle");
   const [isCarouselOpenUI, setIsCarouselOpenUI] = useState<boolean>(false);
+  const [activeDioramaSlug, setActiveDioramaSlug] = useState<string | null>(
+    null
+  );
   const [bookTab, setBookTab] = useState<"ALL" | "SACH_CHINH_SU" | "KY_THU">(
     "ALL"
   );
@@ -451,6 +459,7 @@ export function Home3DStage({
           frontFace: null,
           dimOverlay: null,
           bgImg: null,
+          cleanBgImg: null,
           innerFrame: null,
           flatFooter: null,
           aura: null,
@@ -484,6 +493,8 @@ export function Home3DStage({
     hasPointer: false,
     cardTiltX: new Array(N).fill(0) as number[],
     cardTiltY: new Array(N).fill(0) as number[],
+    cardPop: new Array(N).fill(0) as number[],
+    dioramaSlug: null as string | null,
     isDragging: false,
     dragStartX: 0,
     dragStartProgress: 0,
@@ -785,6 +796,7 @@ export function Home3DStage({
       const progLerp = 1 - Math.exp(-dt * 5.4);
       const hoverLerp = 1 - Math.exp(-dt * 9.0);
       const tiltLerp = 1 - Math.exp(-dt * 9.5);
+      const popLerp = 1 - Math.exp(-dt * 7.8);
 
       eng.smoothMouseX += (eng.mouseNX - eng.smoothMouseX) * parallaxLerp;
       eng.smoothMouseY += (eng.mouseNY - eng.smoothMouseY) * parallaxLerp;
@@ -1041,6 +1053,17 @@ export function Home3DStage({
         }
       }
 
+      // Sync React state once whenever the front spotlight card enters/exits 3D diorama mode
+      const frontPose = cardPoses[eng.activeIdx];
+      const nextDioramaSlug =
+        showUpU > 0.22 && frontPose && frontPose.absD < 0.36
+          ? heroes[eng.activeIdx]?.slug || null
+          : null;
+      if (nextDioramaSlug !== eng.dioramaSlug) {
+        eng.dioramaSlug = nextDioramaSlug;
+        setActiveDioramaSlug(nextDioramaSlug);
+      }
+
       // Pass 2: Apply smoothed per-card bounded 3D mouse tilt & DOM styles
       for (let idx = 0; idx < N; idx++) {
         const node = cardRefs.current[idx];
@@ -1048,6 +1071,7 @@ export function Home3DStage({
 
         const hero = heroes[idx];
         const hasCutout = Boolean(hero.cutoutUrl);
+        const isBespoke = Boolean(hero.hasBespokeDiorama);
         const cp = cardPoses[idx];
         const {
           absD,
@@ -1071,7 +1095,11 @@ export function Home3DStage({
         const localTiltX = eng.cardTiltX[idx];
         const localTiltY = eng.cardTiltY[idx];
 
-        const selectedPop = isSelectedCard ? showUpU : 0;
+        // Smooth per-card 3D pop-out progress (eliminates abrupt 1-frame snap when rotating between cards!)
+        const rawTargetPop = isSelectedCard ? showUpU : 0;
+        eng.cardPop[idx] += (rawTargetPop - eng.cardPop[idx]) * popLerp;
+        const selectedPop =
+          eng.cardPop[idx] < 0.004 && rawTargetPop === 0 ? 0 : eng.cardPop[idx];
         const showUpLiftY = -10 * selectedPop;
         const showUpBoostZ = 24 * selectedPop;
         const showUpScale = 1 + 0.055 * selectedPop;
@@ -1101,12 +1129,17 @@ export function Home3DStage({
             : absD > 4.2 && u > 0.88
               ? 0.78
               : 0.95;
-        const opacity = Math.min(
-          1,
-          lerp(constPose.alpha, carouselOpacity, capT) +
-            0.14 * hBias +
-            0.05 * selectedPop
-        );
+        // CRITICAL CSS 3D RULE: force opacity = 1 whenever 3D layers are popped out (p > 0.03),
+        // because any parent opacity < 1 flattens transform-style: preserve-3d in Chromium/WebKit!
+        const opacity =
+          selectedPop > 0.03
+            ? 1
+            : Math.min(
+                1,
+                lerp(constPose.alpha, carouselOpacity, capT) +
+                  0.14 * hBias +
+                  0.05 * selectedPop
+              );
 
         const depthNorm = clamp01((finalZ + 235) / 420);
         const carouselDim = Math.max(
@@ -1119,7 +1152,7 @@ export function Home3DStage({
         const dofBlur = constPose.blur * (1 - smoothstep(0.05, 0.85, capT));
 
         node.root.style.pointerEvents = opacity < 0.12 ? "none" : "auto";
-        node.root.style.opacity = opacity.toFixed(3);
+        node.root.style.opacity = opacity === 1 ? "1" : opacity.toFixed(3);
         node.root.style.zIndex = String(
           Math.round(500 + finalZ) +
             (hBias > 0.25 ? 45 : 0) +
@@ -1133,15 +1166,15 @@ export function Home3DStage({
           2
         )}deg) rotateX(${finalRX.toFixed(2)}deg) scale(${finalSc.toFixed(3)})`;
 
-        // 4-Layer 3D Tách Nền Diorama Pop-Out + Bounded [card + 20px] Cursor-Reactive Parallax!
+        // Multi-Layer 3D Tách Nền Diorama Pop-Out + Bounded [card + 20px] Cursor-Reactive Parallax!
         const p = clamp01(selectedPop);
         const constTiltWeight = 1 - capT;
 
-        if (isSelectedCard && p > 0.04) {
+        if (p > 0.03) {
           const heroBreathY = (-21 + Math.sin(elapsed * 1.65) * 2.5) * p;
-          const dynamicPlateTilt =
-            (hasCutout ? 28 : 10) + -localTiltY * 8.0;
-          const tiltDeg = Math.max(4, Math.min(42, dynamicPlateTilt)) * p;
+          const baseTiltAngle = isBespoke ? 33 : hasCutout ? 28 : 10;
+          const dynamicPlateTilt = baseTiltAngle + -localTiltY * 8.0;
+          const tiltDeg = Math.max(4, Math.min(44, dynamicPlateTilt)) * p;
 
           if (node.plate) {
             node.plate.style.transformOrigin = "50% 88%";
@@ -1149,7 +1182,7 @@ export function Home3DStage({
               1
             )}deg) translateY(${((hasCutout ? 6 : 2) * p).toFixed(
               1
-            )}px) scale(${hasCutout ? 0.985 : 1})`;
+            )}px) scale(${hasCutout ? (1 - 0.015 * p).toFixed(3) : 1})`;
           }
           if (node.frontFace) {
             node.frontFace.style.filter =
@@ -1159,7 +1192,16 @@ export function Home3DStage({
               "0 30px 50px rgba(0,0,0,0.82), 0 0 32px rgba(229,188,99,0.44)";
           }
           if (node.bgImg) {
-            if (hasCutout) {
+            if (node.cleanBgImg) {
+              // Clean separated parchment stage floor cross-fades in cleanly (no duplicate ghost figure!)
+              node.bgImg.style.filter = "none";
+              node.bgImg.style.transform = "scale(1)";
+              node.cleanBgImg.style.opacity = p.toFixed(3);
+              node.cleanBgImg.style.filter = `brightness(${(
+                1 -
+                0.16 * p
+              ).toFixed(2)})`;
+            } else if (hasCutout) {
               node.bgImg.style.filter = `blur(${(1.6 * p).toFixed(
                 1
               )}px) brightness(${(1 - 0.46 * p).toFixed(2)})`;
@@ -1176,33 +1218,66 @@ export function Home3DStage({
           if (node.innerFrame) node.innerFrame.style.opacity = p.toFixed(2);
           if (node.flatFooter)
             node.flatFooter.style.opacity = (1 - p).toFixed(2);
-          if (node.aura) node.aura.style.opacity = p.toFixed(2);
+          if (node.aura) {
+            if (isBespoke) {
+              // Keep opacity=1 so internal Z-sublayers (Z=14/23/33px) preserve true 3D depth!
+              const auraPxX = localTiltX * 4.5 * p;
+              const auraPxY = (heroBreathY * 0.35 + localTiltY * 2.5) * p;
+              node.aura.style.visibility = "visible";
+              node.aura.style.opacity = "1";
+              node.aura.style.transform = `translate3d(${auraPxX.toFixed(
+                1
+              )}px, ${auraPxY.toFixed(1)}px, 0px)`;
+            } else {
+              node.aura.style.visibility = "visible";
+              node.aura.style.opacity = p.toFixed(2);
+            }
+          }
           if (node.prop) {
-            const propParallaxX = localTiltX * 6.0 * p;
-            const propParallaxY = localTiltY * 3.5 * p;
-            node.prop.style.opacity = (0.96 * p).toFixed(2);
-            node.prop.style.transform = `translateZ(${(30 * p).toFixed(
+            const propZ = isBespoke ? 45 : 30;
+            const propScale = isBespoke ? 1 + 0.085 * p : 1 + 0.06 * p;
+            const propParallaxX = localTiltX * (isBespoke ? 8.0 : 6.0) * p;
+            const propParallaxY = localTiltY * (isBespoke ? 4.2 : 3.5) * p;
+            node.prop.style.opacity = ((isBespoke ? 0.99 : 0.96) * p).toFixed(
+              2
+            );
+            node.prop.style.transform = `translateZ(${(propZ * p).toFixed(
               1
             )}px) translate3d(${propParallaxX.toFixed(1)}px, ${(
-              heroBreathY * 0.55 +
+              heroBreathY * (isBespoke ? 0.72 : 0.55) +
               propParallaxY
-            ).toFixed(1)}px, 0) scale(1.06)`;
+            ).toFixed(1)}px, 0) scale(${propScale.toFixed(3)})`;
           }
           if (node.cutout) {
-            const cutParallaxX = localTiltX * 11.0 * p;
-            const cutParallaxY = localTiltY * 6.0 * p;
+            const cutZ = isBespoke ? 66 : 62;
+            const cutParallaxX = localTiltX * (isBespoke ? 12.0 : 11.0) * p;
+            const cutParallaxY = localTiltY * (isBespoke ? 6.2 : 6.0) * p;
             node.cutout.style.opacity = p.toFixed(2);
-            node.cutout.style.transform = `translateZ(${(62 * p).toFixed(
+            node.cutout.style.transform = `translateZ(${(cutZ * p).toFixed(
               1
             )}px) translate3d(${cutParallaxX.toFixed(1)}px, ${(
               heroBreathY + cutParallaxY
             ).toFixed(1)}px, 0) scale(${(1 + 0.12 * p).toFixed(3)})`;
           }
-          if (node.fx) node.fx.style.opacity = p.toFixed(2);
+          if (node.fx) {
+            if (isBespoke) {
+              const fxPxX = localTiltX * 15.5 * p;
+              const fxPxY = localTiltY * 7.5 * p;
+              node.fx.style.visibility = "visible";
+              node.fx.style.opacity = "1";
+              node.fx.style.transform = `translate3d(${fxPxX.toFixed(
+                1
+              )}px, ${fxPxY.toFixed(1)}px, ${(14 * p).toFixed(1)}px)`;
+            } else {
+              node.fx.style.visibility = "visible";
+              node.fx.style.opacity = p.toFixed(2);
+            }
+          }
           if (node.popBadge) {
-            const badgeParallaxX = localTiltX * 13.0 * p;
+            const badgeZ = isBespoke ? 88 : 80;
+            const badgeParallaxX = localTiltX * 13.5 * p;
             node.popBadge.style.opacity = p.toFixed(2);
-            node.popBadge.style.transform = `translateZ(80px) translateX(${badgeParallaxX.toFixed(
+            node.popBadge.style.transform = `translateZ(${badgeZ}px) translateX(${badgeParallaxX.toFixed(
               1
             )}px)`;
           }
@@ -1243,6 +1318,9 @@ export function Home3DStage({
             node.bgImg.style.filter = "none";
             node.bgImg.style.transform = "scale(1)";
           }
+          if (node.cleanBgImg) {
+            node.cleanBgImg.style.opacity = "0";
+          }
           if (node.innerFrame) {
             node.innerFrame.style.opacity =
               constPose.isIdleCenterAnchor && constTiltWeight > 0.25
@@ -1250,7 +1328,10 @@ export function Home3DStage({
                 : "0";
           }
           if (node.flatFooter) node.flatFooter.style.opacity = "1";
-          if (node.aura) node.aura.style.opacity = "0";
+          if (node.aura) {
+            node.aura.style.opacity = isBespoke ? "1" : "0";
+            node.aura.style.visibility = isBespoke ? "hidden" : "visible";
+          }
           if (node.prop) {
             node.prop.style.opacity = "0";
             node.prop.style.transform = "translateZ(0px) scale(1)";
@@ -1260,7 +1341,10 @@ export function Home3DStage({
             node.cutout.style.transform =
               "translateZ(0px) translateY(0px) scale(1)";
           }
-          if (node.fx) node.fx.style.opacity = "0";
+          if (node.fx) {
+            node.fx.style.opacity = isBespoke ? "1" : "0";
+            node.fx.style.visibility = isBespoke ? "hidden" : "visible";
+          }
           if (node.popBadge) {
             node.popBadge.style.opacity = "0";
             node.popBadge.style.transform = "translateZ(78px)";
@@ -1642,7 +1726,7 @@ export function Home3DStage({
 
                     if (eng.deckState === "IDLE") {
                       eng.touchOpenedCarousel = true;
-                      triggerCarouselAssembly();
+                      triggerCarouselAssembly(false, idx);
                       return;
                     }
 
@@ -1678,6 +1762,18 @@ export function Home3DStage({
                         draggable={false}
                         className="absolute inset-0 w-full h-full object-cover object-center"
                       />
+
+                      {hero.stageBgUrl && (
+                        <img
+                          ref={(el) => {
+                            cardRefs.current[idx].cleanBgImg = el;
+                          }}
+                          src={hero.stageBgUrl}
+                          alt=""
+                          draggable={false}
+                          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-0"
+                        />
+                      )}
 
                       <div
                         ref={(el) => {
@@ -1725,22 +1821,37 @@ export function Home3DStage({
                     </div>
                   </div>
 
-                  {/* LỚP 2..4: CHỈ BẬT 3D MOTION CHO THẺ ĐANG ĐƯỢC CHỌN */}
-                  <div
-                    ref={(el) => {
-                      cardRefs.current[idx].aura = el;
-                    }}
-                    className="backface-hidden pointer-events-none absolute inset-0 flex items-center justify-center opacity-0"
-                    style={{ transform: "translateZ(24px)" }}
-                  >
+                  {/* LỚP 2..5: HIỆU ỨNG PHÂN TẦNG NHIỀU LỚP 3D CHO THẺ ĐANG ĐƯỢC CHỌN */}
+                  {hero.hasBespokeDiorama ? (
                     <div
-                      className="w-36 h-36 2xl:w-40 2xl:h-40 rounded-full border-[1.5px] border-dashed"
-                      style={{
-                        borderColor: hero.accent,
-                        boxShadow: `0 0 28px ${hero.accent}55`,
+                      ref={(el) => {
+                        cardRefs.current[idx].aura = el;
                       }}
-                    />
-                  </div>
+                      className="preserve-3d backface-hidden pointer-events-none absolute inset-0 overflow-visible"
+                      style={{ visibility: "hidden" }}
+                    >
+                      <CharacterBackAura
+                        slug={hero.slug}
+                        active={activeDioramaSlug === hero.slug}
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      ref={(el) => {
+                        cardRefs.current[idx].aura = el;
+                      }}
+                      className="backface-hidden pointer-events-none absolute inset-0 flex items-center justify-center opacity-0"
+                      style={{ transform: "translateZ(24px)" }}
+                    >
+                      <div
+                        className="w-36 h-36 2xl:w-40 2xl:h-40 rounded-full border-[1.5px] border-dashed"
+                        style={{
+                          borderColor: hero.accent,
+                          boxShadow: `0 0 28px ${hero.accent}55`,
+                        }}
+                      />
+                    </div>
+                  )}
 
                   {hero.propUrl && (
                     <div
@@ -1753,7 +1864,7 @@ export function Home3DStage({
                         src={hero.propUrl}
                         alt=""
                         draggable={false}
-                        className="w-full h-full object-cover object-center drop-shadow-[0_12px_16px_rgba(0,0,0,0.65)]"
+                        className="w-full h-full object-cover object-center drop-shadow-[0_14px_18px_rgba(0,0,0,0.68)]"
                       />
                     </div>
                   )}
@@ -1778,9 +1889,20 @@ export function Home3DStage({
                     ref={(el) => {
                       cardRefs.current[idx].fx = el;
                     }}
-                    className="backface-hidden pointer-events-none absolute inset-0 overflow-visible opacity-0 transition-opacity duration-300"
+                    className={`preserve-3d backface-hidden pointer-events-none absolute inset-0 overflow-visible ${
+                      hero.hasBespokeDiorama
+                        ? ""
+                        : "opacity-0 transition-opacity duration-300"
+                    }`}
+                    style={
+                      hero.hasBespokeDiorama ? { visibility: "hidden" } : undefined
+                    }
                   >
-                    {hero.fx === "petals" ? (
+                    {hero.hasBespokeDiorama && hero.slug === "nguyen-du" ? (
+                      <NguyenDuForegroundPetals
+                        active={activeDioramaSlug === hero.slug}
+                      />
+                    ) : hero.fx === "petals" ? (
                       <>
                         <span className="stage-petal-anim absolute left-[16%] top-2 w-2.5 h-2 rounded-full bg-[#FFB7C5] shadow-[0_0_6px_#FFB7C5]" />
                         <span

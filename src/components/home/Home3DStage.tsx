@@ -19,6 +19,9 @@ import {
 import {
   CharacterBackAura,
   NguyenDuForegroundPetals,
+  LeThanhTongStarlightForeground,
+  QuangTrungForegroundShockwave,
+  LyCongUanForegroundClouds,
 } from "./CharacterBackAura";
 
 interface CardDomRefs {
@@ -1220,7 +1223,7 @@ export function Home3DStage({
             node.flatFooter.style.opacity = (1 - p).toFixed(2);
           if (node.aura) {
             if (isBespoke) {
-              // Keep opacity=1 so internal Z-sublayers (Z=14/23/33px) preserve true 3D depth!
+              // Keep opacity=1 so internal Z-sublayers preserve true 3D depth!
               const auraPxX = localTiltX * 4.5 * p;
               const auraPxY = (heroBreathY * 0.35 + localTiltY * 2.5) * p;
               node.aura.style.visibility = "visible";
@@ -1228,6 +1231,14 @@ export function Home3DStage({
               node.aura.style.transform = `translate3d(${auraPxX.toFixed(
                 1
               )}px, ${auraPxY.toFixed(1)}px, 0px)`;
+              node.aura.style.setProperty(
+                "--aura-px-x",
+                `${(localTiltX * 3.8 * p).toFixed(1)}px`
+              );
+              node.aura.style.setProperty(
+                "--aura-px-y",
+                `${(localTiltY * 2.0 * p).toFixed(1)}px`
+              );
             } else {
               node.aura.style.visibility = "visible";
               node.aura.style.opacity = p.toFixed(2);
@@ -1900,6 +1911,21 @@ export function Home3DStage({
                   >
                     {hero.hasBespokeDiorama && hero.slug === "nguyen-du" ? (
                       <NguyenDuForegroundPetals
+                        active={activeDioramaSlug === hero.slug}
+                      />
+                    ) : hero.hasBespokeDiorama &&
+                      hero.slug === "le-thanh-tong" ? (
+                      <LeThanhTongStarlightForeground
+                        active={activeDioramaSlug === hero.slug}
+                      />
+                    ) : hero.hasBespokeDiorama &&
+                      hero.slug === "quang-trung-nguyen-hue" ? (
+                      <QuangTrungForegroundShockwave
+                        active={activeDioramaSlug === hero.slug}
+                      />
+                    ) : hero.hasBespokeDiorama &&
+                      hero.slug === "ly-cong-uan" ? (
+                      <LyCongUanForegroundClouds
                         active={activeDioramaSlug === hero.slug}
                       />
                     ) : hero.fx === "petals" ? (

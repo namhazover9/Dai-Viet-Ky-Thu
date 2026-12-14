@@ -813,11 +813,11 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
       style={{ transformStyle: "preserve-3d" }}
     >
       {/* -------------------------------------------------------------------
-          TẦNG 2A (Z = 16px): HÀO QUANG HOÀNG KIM & BỨC TRƯỚNG THIÊN ĐÔ
+          TẦNG 2A (Z = 16px): HÀO QUANG HOÀNG KIM & BỨC TRƯỚNG THIÊN ĐÔ TỰ VẼ NÉT
           ------------------------------------------------------------------- */}
       <div
-        className={`absolute inset-x-[-24%] top-[-18%] bottom-[8%] transition-all duration-500 ease-out ${
-          active ? "opacity-100 scale-100" : "opacity-0 scale-75"
+        className={`absolute inset-x-[-22%] top-[-14%] bottom-[6%] transition-all duration-500 ease-out ${
+          active ? "opacity-100 scale-100" : "opacity-0 scale-80"
         }`}
         style={{
           transform: active
@@ -830,16 +830,16 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
           className="absolute inset-4 rounded-full blur-2xl"
           style={{
             background:
-              "radial-gradient(circle at 46% 40%, rgba(255,222,122,0.78) 0%, rgba(219,154,48,0.38) 52%, transparent 78%)",
+              "radial-gradient(circle at 46% 38%, rgba(255,222,122,0.78) 0%, rgba(219,154,48,0.38) 52%, transparent 78%)",
           }}
         />
 
         {/* Khung bức trướng Bình phong cổ đồng điệu tranh gốc + Khúc thân rồng uốn bên phải */}
-        <svg viewBox="0 0 280 300" className="w-full h-full overflow-visible">
+        <svg viewBox="0 0 280 340" className="w-full h-full overflow-visible">
           <defs>
             <linearGradient id="lcu-screen-bg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6C4D23" stopOpacity="0.48" />
-              <stop offset="70%" stopColor="#4A3316" stopOpacity="0.28" />
+              <stop offset="0%" stopColor="#6C4D23" stopOpacity="0.5" />
+              <stop offset="72%" stopColor="#4A3316" stopOpacity="0.28" />
               <stop offset="100%" stopColor="#33220E" stopOpacity="0" />
             </linearGradient>
             <linearGradient id="lcu-tail-coil" x1="0" y1="0" x2="1" y2="1">
@@ -849,47 +849,68 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
             </linearGradient>
           </defs>
 
-          {/* Bức trướng viền vàng nhạt mở ra phía sau Vua */}
+          {/* Nền bức trướng mở ra phía sau Vua */}
           <rect
-            x="68"
-            y="36"
-            width="136"
-            height="190"
+            x="66"
+            y="34"
+            width="138"
+            height="232"
             rx="2"
             fill="url(#lcu-screen-bg)"
+          />
+
+          {/* Viền vàng Bức trướng Thiên Đô tự chạy nét */}
+          <rect
+            x="66"
+            y="34"
+            width="138"
+            height="232"
+            rx="2"
+            fill="none"
             stroke="#F6D275"
-            strokeWidth="1.2"
-            strokeOpacity="0.55"
+            strokeWidth="1.6"
+            pathLength={1}
+            strokeDasharray={1}
+            strokeDashoffset={active ? 0 : 1}
+            style={{
+              opacity: active ? 0.72 : 0,
+              filter: "drop-shadow(0 0 5px rgba(255,214,102,0.55))",
+              transition: active
+                ? "stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1) 30ms, opacity 220ms ease-out 30ms"
+                : "stroke-dashoffset 180ms ease-in, opacity 140ms ease-in",
+            }}
           />
 
           {/* Tia sáng Thiên Đô mảnh tỏa nhẹ phía trên */}
-          {[ -26, -13, 0, 13, 26 ].map((deg, idx) => (
+          {[-26, -13, 0, 13, 26].map((deg, idx) => (
             <line
               key={idx}
-              x1="136"
-              y1="110"
-              x2="136"
-              y2="20"
+              x1="135"
+              y1="118"
+              x2="135"
+              y2="18"
               stroke="#FFE89E"
               strokeWidth={idx === 2 ? "1.6" : "1.1"}
-              strokeOpacity="0.38"
+              strokeOpacity="0.42"
               strokeDasharray="4 3"
-              transform={`rotate(${deg} 136 110)`}
+              transform={`rotate(${deg} 135 118)`}
             />
           ))}
 
           {/* Khúc thân rồng vàng uốn lượn bên phải sau vai Vua (ẩn hiện trong mây) */}
-          <g className={active ? "dvkt-dragon-soar" : ""} style={{ animationDelay: "-0.55s" }}>
+          <g
+            className={active ? "dvkt-dragon-soar" : ""}
+            style={{ animationDelay: "-0.55s" }}
+          >
             <path
-              d="M 176 112 C 214 114, 246 136, 250 168 C 253 194, 232 214, 206 216 C 224 202, 230 182, 224 162 C 218 143, 198 132, 174 130 Z"
+              d="M 176 124 C 216 126, 248 150, 252 184 C 255 212, 234 234, 206 236 C 224 220, 232 198, 226 176 C 220 156, 198 144, 174 142 Z"
               fill="url(#lcu-tail-coil)"
               stroke="#6E4711"
               strokeWidth="1.4"
               opacity="0.9"
             />
-            {/* Vây lưng rồng vàng bên phải */}
             <path
-              d="M 218 118 Q 232 112 229 125 Q 244 124 239 138 Q 254 140 247 154"
+              d="M 218 130 Q 232 124 229 137 Q 244 136 239 150 Q 254 152 247 166"
               fill="none"
               stroke="#FFE38E"
               strokeWidth="2"
@@ -901,19 +922,18 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          TẦNG 2B (Z = 25px): MÂY VÀNG TƯỜNG VÂN HẬU CẢNH (TRÊN PHẢI & TRÊN TRÁI)
+          TẦNG 2B (Z = 26px): MÂY VÀNG TƯỜNG VÂN HẬU CẢNH (TRÊN PHẢI & TRÊN TRÁI)
           ------------------------------------------------------------------- */}
       <div
-        className={`absolute inset-x-[-28%] top-[-14%] bottom-[12%] transition-all duration-500 ease-out ${
+        className={`absolute inset-x-[-28%] top-[-12%] bottom-[10%] transition-all duration-500 ease-out ${
           active ? "opacity-95" : "opacity-0"
         }`}
         style={{
           transform: active
-            ? "translateZ(25px) translateY(-12px) scale(1)"
+            ? "translateZ(26px) translateY(-12px) scale(1)"
             : "translateZ(4px) translateY(10px) scale(0.72)",
         }}
       >
-        {/* Mây vàng tầng cao góc trên bên phải (cân đối bố cục với Đầu Rồng bên trái) */}
         <div
           className={`absolute right-[-2%] top-[7%] w-[56%] drop-shadow-[0_6px_12px_rgba(0,0,0,0.4)] ${
             active ? "dvkt-cloud-sway-right" : ""
@@ -923,7 +943,6 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
           <TuongVanCloudSvg idSuffix="back-tr" flip />
         </div>
 
-        {/* Mây vàng lót phía sau bờm Rồng góc trên trái */}
         <div
           className={`absolute left-[-2%] top-[12%] w-[48%] opacity-85 drop-shadow-[0_6px_12px_rgba(0,0,0,0.38)] ${
             active ? "dvkt-cloud-sway-left" : ""
@@ -935,55 +954,65 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          TẦNG 2C (Z = 36px): RỒNG VÀNG THĂNG LONG BAY LÊN & UỐN LƯỢN LẶP LẠI
-          (Căn chỉnh tầm bay vừa vặn khoảng không dưới thanh tìm kiếm, không bị che đầu Rồng)
+          TẦNG 2C (Z = 39px): RỒNG VÀNG THĂNG LONG BAY LÊN & UỐN LƯỢN LẶP LẠI
+          (Khớp chuẩn khung Full-Height 1:1.70 object-cover object-center + Parallax trung gian riêng)
           ------------------------------------------------------------------- */}
       <div
-        className={`absolute inset-x-0 top-0 aspect-[2/2.85] overflow-visible ${
-          active ? "opacity-100" : "opacity-0"
-        }`}
+        className="absolute inset-0 overflow-visible"
         style={{
-          transformOrigin: "50% 88%",
-          transform: active
-            ? "translateZ(36px) translateY(-23px) translateX(-8px) scale(1.125)"
-            : "translateZ(4px) translateY(14px) translateX(0px) scale(0.94)",
-          transition: active
-            ? "transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease-out"
-            : "transform 260ms ease-in, opacity 180ms ease-in",
+          transformStyle: "preserve-3d",
+          transform:
+            "translateZ(39px) translate3d(var(--aura-px-x, 0px), var(--aura-px-y, 0px), 0px)",
         }}
       >
-        <div className={active ? "w-full h-full dvkt-dragon-soar" : "w-full h-full"}>
-          <img
-            src="/images/cutouts/ly-cong-uan-dragon.webp"
-            alt=""
-            draggable={false}
-            className="w-full h-full object-cover object-top drop-shadow-[0_12px_18px_rgba(0,0,0,0.62)]"
-            style={{
-              filter: "drop-shadow(0 0 10px rgba(255, 212, 96, 0.42))",
-            }}
-          />
+        <div
+          className={`absolute inset-0 overflow-visible ${
+            active ? "opacity-100" : "opacity-0"
+          }`}
+          style={{
+            transformOrigin: "50% 90%",
+            transform: active
+              ? "translateY(-22px) translateX(-7px) scale(1.11)"
+              : "translateY(16px) translateX(0px) scale(0.94)",
+            transition: active
+              ? "transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease-out"
+              : "transform 260ms ease-in, opacity 180ms ease-in",
+          }}
+        >
+          <div
+            className={active ? "w-full h-full dvkt-dragon-soar" : "w-full h-full"}
+          >
+            <img
+              src="/images/cutouts/ly-cong-uan-dragon.webp"
+              alt=""
+              draggable={false}
+              className="w-full h-full object-cover object-center drop-shadow-[0_12px_18px_rgba(0,0,0,0.62)]"
+              style={{
+                filter: "drop-shadow(0 0 10px rgba(255, 212, 96, 0.44))",
+              }}
+            />
+          </div>
         </div>
       </div>
 
       {/* -------------------------------------------------------------------
-          TẦNG 2D (Z = 46px): MÂY VÀNG TRUNG CẢNH ÔM CỔ RỒNG & ĐUNG ĐƯA HAI BÊN VUA
+          TẦNG 2D (Z = 50px): MÂY VÀNG TRUNG CẢNH ÔM CỔ RỒNG & ĐUNG ĐƯA HAI BÊN VUA
           ------------------------------------------------------------------- */}
       <div
-        className={`absolute inset-x-[-28%] top-[-8%] bottom-[8%] ${
+        className={`absolute inset-x-[-28%] top-[-6%] bottom-[6%] ${
           active ? "opacity-100" : "opacity-0"
         }`}
         style={{
           transform: active
-            ? "translateZ(46px) translateY(-16px) scale(1)"
+            ? "translateZ(50px) translateY(-14px) scale(1)"
             : "translateZ(8px) translateY(8px) scale(0.75)",
           transition: active
             ? "transform 560ms cubic-bezier(0.22, 1, 0.36, 1) 70ms, opacity 280ms ease-out 70ms"
             : "transform 220ms ease-in, opacity 160ms ease-in",
         }}
       >
-        {/* Đám mây Tường Vân ôm ngang cổ Rồng ngay sau bàn tay nâng Chiếu Dời Đô */}
         <div
-          className={`absolute left-[-2%] top-[29%] w-[58%] drop-shadow-[0_8px_14px_rgba(0,0,0,0.48)] ${
+          className={`absolute left-[-2%] top-[27%] w-[58%] drop-shadow-[0_8px_14px_rgba(0,0,0,0.48)] ${
             active ? "dvkt-cloud-sway-left" : ""
           }`}
           style={{ animationDuration: "4.3s" }}
@@ -991,9 +1020,8 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
           <TuongVanCloudSvg idSuffix="mid-l" />
         </div>
 
-        {/* Đám mây Tường Vân vờn quanh ống tay áo rộng bên phải & khúc thân rồng */}
         <div
-          className={`absolute right-[-4%] top-[38%] w-[56%] drop-shadow-[0_8px_14px_rgba(0,0,0,0.48)] ${
+          className={`absolute right-[-4%] top-[36%] w-[56%] drop-shadow-[0_8px_14px_rgba(0,0,0,0.48)] ${
             active ? "dvkt-cloud-sway-right" : ""
           }`}
           style={{ animationDuration: "4.9s", animationDelay: "-0.7s" }}
@@ -1001,9 +1029,8 @@ function LyCongUanDragonDiorama({ active }: { active: boolean }) {
           <TuongVanCloudSvg idSuffix="mid-r" flip />
         </div>
 
-        {/* Cụm mây nhỏ điểm xuyết bên hông trái dưới */}
         <div
-          className={`absolute left-[-5%] top-[55%] w-[44%] opacity-90 drop-shadow-[0_6px_10px_rgba(0,0,0,0.42)] ${
+          className={`absolute left-[-5%] top-[54%] w-[44%] opacity-90 drop-shadow-[0_6px_10px_rgba(0,0,0,0.42)] ${
             active ? "dvkt-cloud-sway-right" : ""
           }`}
           style={{ animationDuration: "5.1s", animationDelay: "-1.5s" }}
@@ -1999,14 +2026,14 @@ export function TranHungDaoBattleEmbers({ active }: { active: boolean }) {
    - Nhịp 4 (650ms+): Tiền cảnh vòng sóng xung kích chấn địa & tia điện kim sa quanh chân đao
    ========================================================================== */
 
-// Nhịp 1: 6 vết nứt chấn địa xé nét tỏa ra ngay điểm cắm cán Đại Đao (64.0, 120.5)
+// Nhịp 1: 6 vết nứt chấn địa xé nét tỏa ra ngay điểm cắm cán Đại Đao (66.8, 144.2 trên viewBox 100 x 170)
 const GLAIVE_GROUND_CRACKS = [
-  { d: "M 64.0 120.5 L 57.5 123.0 L 52.0 121.8 L 47.0 124.2", delay: "215ms" },
-  { d: "M 64.0 120.5 L 70.5 122.4 L 76.2 121.2 L 82.0 123.5", delay: "225ms" },
-  { d: "M 64.0 120.5 L 60.2 126.5 L 55.8 130.0", delay: "235ms" },
-  { d: "M 64.0 120.5 L 68.5 126.8 L 73.2 130.6", delay: "240ms" },
-  { d: "M 64.0 120.5 L 58.2 117.5 L 53.5 118.2", delay: "245ms" },
-  { d: "M 64.0 120.5 L 71.0 117.8 L 76.8 118.6", delay: "250ms" },
+  { d: "M 66.8 144.2 L 59.0 147.2 L 52.4 145.8 L 46.4 148.6", delay: "215ms" },
+  { d: "M 66.8 144.2 L 74.6 146.5 L 81.5 145.0 L 88.4 147.8", delay: "225ms" },
+  { d: "M 66.8 144.2 L 62.2 151.4 L 57.0 155.5", delay: "235ms" },
+  { d: "M 66.8 144.2 L 72.2 151.7 L 77.8 156.2", delay: "240ms" },
+  { d: "M 66.8 144.2 L 59.8 140.6 L 54.2 141.4", delay: "245ms" },
+  { d: "M 66.8 144.2 L 75.2 141.0 L 82.2 141.9", delay: "250ms" },
 ];
 
 // Nhịp 2C: 4 cụm nét chữ Triện vuông gấp khúc trên mặt Đại Ngọc Tỷ (tọa độ cục bộ quanh tâm ấn -15..15 x -20..20)
@@ -2041,43 +2068,43 @@ const IMPERIAL_SEAL_GLYPHS = [
 // Nhịp 3C: 2 đường khí kình gió tốc độ Tây Sơn vẽ nét uốn lượn sau tà áo bào đỏ nối sang cây Đại Đao
 const TAY_SON_WIND_ARCS = [
   {
-    d: "M 6.0 64.0 C 16.0 74.0, 32.0 75.0, 48.0 68.0 C 60.0 63.0, 74.0 64.0, 86.0 54.0",
+    d: "M 3.0 76.4 C 14.5 88.3, 33.5 89.5, 48.0 81.1 C 62.5 75.2, 78.8 76.4, 93.2 64.4",
     stroke: "#F5CA6E",
-    width: 1.3,
+    width: 1.35,
     delay: "460ms",
     dur: "460ms",
   },
   {
-    d: "M 4.0 72.0 C 18.0 84.0, 36.0 86.0, 56.0 78.0 C 68.0 73.0, 78.0 74.0, 89.0 65.0",
+    d: "M 1.0 85.9 C 16.8 100.2, 38.2 102.6, 57.2 93.1 C 71.6 87.1, 83.6 88.3, 96.5 77.5",
     stroke: "#E64937",
-    width: 1.5,
+    width: 1.55,
     delay: "530ms",
     dur: "480ms",
   },
 ];
 
-// Nhịp 3: 3 tia Lôi Quang Thần Tốc sắc bén xẹt quanh Đại Đao & Khung Khánh Vân
+// Nhịp 3: 3 tia Lôi Quang Thần Tốc sắc bén xẹt quanh Đại Đao & Khung Khánh Vân (viewBox 100 x 170)
 const THAN_TOC_LIGHTNING_BOLTS = [
   {
     // Lôi quang 1: xẹt dọc bên trái lưỡi đao
-    d: "M 51.5 11.5 L 56.5 23.0 L 51.8 28.5 L 58.0 43.0 L 54.0 48.5",
+    d: "M 51.8 13.8 L 57.8 27.5 L 52.2 34.0 L 59.6 51.4 L 54.8 58.0",
     delay: "560ms",
     dur: "210ms",
-    width: 1.45,
+    width: 1.5,
   },
   {
     // Lôi quang 2: xẹt mạnh góc phải khung Ngọc Tỷ
-    d: "M 82.0 15.5 L 74.5 28.5 L 79.5 34.5 L 71.5 51.5 L 75.5 57.0",
+    d: "M 88.0 18.5 L 79.2 34.0 L 85.2 41.2 L 75.6 61.5 L 80.4 68.0",
     delay: "640ms",
     dur: "220ms",
-    width: 1.6,
+    width: 1.65,
   },
   {
     // Lôi quang 3: tia điện giật dọc thân cán đao cắm xuống mặt đất
-    d: "M 69.2 66.0 L 63.4 80.5 L 68.6 91.5 L 63.8 107.0 L 66.8 117.5",
+    d: "M 73.0 78.8 L 66.1 96.0 L 72.3 109.2 L 66.6 127.8 L 70.2 140.2",
     delay: "715ms",
     dur: "210ms",
-    width: 1.3,
+    width: 1.35,
   },
 ];
 
@@ -2220,13 +2247,14 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
 
       {/* -------------------------------------------------------------------
           NHỊP 2A (Z = 22px | 160–580ms): KHUNG KHÁNH VÂN VIỀN KÉP TỰ VẼ NÉT + 4 HẠT GÓC KHUYẾT
+          (Khớp chuẩn khung thẻ Full-Height 1:1.70 — viewBox="0 0 100 170")
           ------------------------------------------------------------------- */}
       <div
-        className="absolute inset-x-0 top-0 aspect-[2/2.85] overflow-visible"
+        className="absolute inset-0 overflow-visible"
         style={{
-          transformOrigin: "50% 90%",
+          transformOrigin: "50% 92%",
           transform: active
-            ? "translateZ(22px) translateY(-10px) translateX(4px) scale(1.06)"
+            ? "translateZ(22px) translateY(-10px) translateX(3px) scale(1.06)"
             : "translateZ(4px) translateY(8px) translateX(0px) scale(0.95)",
           opacity: active ? 1 : 0,
           transition: active
@@ -2234,7 +2262,7 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
             : "transform 200ms ease-in, opacity 150ms ease-in",
         }}
       >
-        <svg viewBox="0 0 100 142.5" className="w-full h-full overflow-visible">
+        <svg viewBox="0 0 100 170" className="w-full h-full overflow-visible">
           <defs>
             <linearGradient id="qt-crest-bg" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#6D5C7A" stopOpacity="0.48" />
@@ -2250,7 +2278,7 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
 
           {/* Nền khung Khánh Vân tím hoàng gia mờ nhẹ */}
           <path
-            d="M 38.8 12.8 L 68.8 12.8 Q 68.2 25.4 82.8 27.8 L 82.8 62.1 Q 68.2 64.5 68.5 76.1 L 38.8 76.1 Q 39.4 64.5 26.8 62.1 L 26.8 27.8 Q 39.4 25.4 38.8 12.8 Z"
+            d="M 36.5 15.3 L 72.6 15.3 Q 71.9 30.3 89.4 33.2 L 89.4 74.1 Q 71.9 77.0 72.2 90.8 L 36.5 90.8 Q 37.3 77.0 22.1 74.1 L 22.1 33.2 Q 37.3 30.3 36.5 15.3 Z"
             fill="url(#qt-crest-bg)"
             style={{
               opacity: active ? 1 : 0,
@@ -2262,10 +2290,10 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
 
           {/* Viền ngoài Khung Khánh Vân tự chạy nét vàng kim – đỏ son */}
           <path
-            d="M 38.8 12.8 L 68.8 12.8 Q 68.2 25.4 82.8 27.8 L 82.8 62.1 Q 68.2 64.5 68.5 76.1 L 38.8 76.1 Q 39.4 64.5 26.8 62.1 L 26.8 27.8 Q 39.4 25.4 38.8 12.8 Z"
+            d="M 36.5 15.3 L 72.6 15.3 Q 71.9 30.3 89.4 33.2 L 89.4 74.1 Q 71.9 77.0 72.2 90.8 L 36.5 90.8 Q 37.3 77.0 22.1 74.1 L 22.1 33.2 Q 37.3 30.3 36.5 15.3 Z"
             fill="none"
             stroke="url(#qt-crest-stroke)"
-            strokeWidth="1.75"
+            strokeWidth="1.8"
             strokeLinejoin="round"
             pathLength={1}
             strokeDasharray={1}
@@ -2280,11 +2308,11 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
 
           {/* Viền chỉ kép bên trong Khung Khánh Vân vẽ tiếp nối tạo chiều sâu chạm khắc */}
           <path
-            d="M 41.0 15.2 L 66.6 15.2 Q 66.6 27.4 80.4 29.8 L 80.4 60.0 Q 66.6 62.4 66.4 73.7 L 41.0 73.7 Q 41.0 62.4 29.2 60.0 L 29.2 29.8 Q 41.0 27.4 41.0 15.2 Z"
+            d="M 39.2 18.2 L 70.0 18.2 Q 70.0 32.7 86.5 35.6 L 86.5 71.6 Q 70.0 74.5 69.7 87.9 L 39.2 87.9 Q 39.2 74.5 25.0 71.6 L 25.0 35.6 Q 39.2 32.7 39.2 18.2 Z"
             fill="none"
             stroke="#FFF0BC"
             strokeOpacity="0.62"
-            strokeWidth="0.75"
+            strokeWidth="0.8"
             pathLength={1}
             strokeDasharray={1}
             strokeDashoffset={active ? 0 : 1}
@@ -2297,20 +2325,17 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
 
           {/* 4 chốt hoa văn kim cương ở 4 góc khuyết Khánh Vân bật sáng tuần tự */}
           {[
-            { x: 72.2, y: 23.2, delay: "290ms" },
-            { x: 72.2, y: 65.8, delay: "345ms" },
-            { x: 35.8, y: 65.8, delay: "400ms" },
-            { x: 35.8, y: 23.2, delay: "455ms" },
+            { x: 76.7, y: 27.7, delay: "290ms" },
+            { x: 76.7, y: 78.5, delay: "345ms" },
+            { x: 32.9, y: 78.5, delay: "400ms" },
+            { x: 32.9, y: 27.7, delay: "455ms" },
           ].map((node, idx) => (
-            <g
-              key={idx}
-              transform={`translate(${node.x} ${node.y})`}
-            >
+            <g key={idx} transform={`translate(${node.x} ${node.y})`}>
               <polygon
-                points="0,-2.4 2.4,0 0,2.4 -2.4,0"
+                points="0,-2.6 2.6,0 0,2.6 -2.6,0"
                 fill="#FFE599"
                 stroke="#9C261D"
-                strokeWidth="0.6"
+                strokeWidth="0.65"
                 style={{
                   transformOrigin: "0px 0px",
                   transform: active ? "scale(1)" : "scale(0)",
@@ -2348,16 +2373,16 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          NHỊP 2B & 2C (Z = 29px | 290–1020ms): ĐẠI NGỌC TỶ ĐÓNG DẬP
+          NHỊP 2B & 2C (Z = 32px | 290–1020ms): ĐẠI NGỌC TỶ ĐÓNG DẬP
           + TÔ VIỀN KHUNG ẤN & VẼ NÉT PHÁT SÁNG TỪNG CHỮ TRIỆN TRỰC TIẾP LÊN MẶT ẤN
           ------------------------------------------------------------------- */}
       <div
-        className="absolute inset-x-0 top-0 aspect-[2/2.85] overflow-visible"
+        className="absolute inset-0 overflow-visible"
         style={{
-          transformOrigin: "58.9% 30.3%",
+          transformOrigin: "60.7% 30.3%",
           transform: active
-            ? "translateZ(29px) translateY(-10px) translateX(4px) scale(1.06)"
-            : "translateZ(50px) translateY(-10px) translateX(4px) scale(1.4)",
+            ? "translateZ(32px) translateY(-10px) translateX(3px) scale(1.06)"
+            : "translateZ(52px) translateY(-10px) translateX(3px) scale(1.4)",
           opacity: active ? 0.98 : 0,
           transition: active
             ? "transform 280ms cubic-bezier(0.22, 1, 0.36, 1) 290ms, opacity 180ms ease-out 290ms"
@@ -2368,7 +2393,7 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
           src="/images/cutouts/quang-trung-seal.webp"
           alt=""
           draggable={false}
-          className="w-full h-full object-cover object-top drop-shadow-[0_10px_18px_rgba(0,0,0,0.62)]"
+          className="w-full h-full object-cover object-center drop-shadow-[0_10px_18px_rgba(0,0,0,0.62)]"
           style={{
             filter: "drop-shadow(0 0 8px rgba(246, 206, 114, 0.38))",
           }}
@@ -2376,12 +2401,12 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
 
         {/* Lớp SVG tô viền khung ấn & vẽ nét phát sáng 4 khối Chữ Triện khớp góc nghiêng -19.4° của ấn thật */}
         <svg
-          viewBox="0 0 100 142.5"
+          viewBox="0 0 100 170"
           className={`absolute inset-0 w-full h-full overflow-visible pointer-events-none ${
             active ? "dvkt-inscription-pulse" : ""
           }`}
         >
-          <g transform="translate(58.9 43.2) rotate(-19.4)">
+          <g transform="translate(60.7 51.5) rotate(-19.4) scale(1.195)">
             {/* Tô viền ngoài ánh vàng rực chạy ôm trọn 4 cạnh khối Đại Ngọc Tỷ */}
             <rect
               x="-14.9"
@@ -2390,7 +2415,7 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
               height="39.6"
               fill="none"
               stroke="#FFE494"
-              strokeWidth="1.5"
+              strokeWidth="1.35"
               pathLength={1}
               strokeDasharray={1}
               strokeDashoffset={active ? 0 : 1}
@@ -2407,7 +2432,7 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
               d="M 0 -18.5 V 18.5 M -13.8 0 H 13.8"
               fill="none"
               stroke="#F7C768"
-              strokeWidth="0.85"
+              strokeWidth="0.8"
               strokeOpacity="0.78"
               pathLength={1}
               strokeDasharray={1}
@@ -2426,7 +2451,7 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
                 d={glyph.d}
                 fill="none"
                 stroke="#FFF0BE"
-                strokeWidth="1.2"
+                strokeWidth="1.1"
                 strokeLinecap="square"
                 strokeLinejoin="miter"
                 pathLength={1}
@@ -2445,14 +2470,14 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          NHỊP 1B & 3A (Z = 38px): VẾT NỨT CHẤN ĐỊA & 3 TIA LÔI QUANG THẦN TỐC
+          NHỊP 1B & 3A (Z = 41px): VẾT NỨT CHẤN ĐỊA & 3 TIA LÔI QUANG THẦN TỐC
           ------------------------------------------------------------------- */}
       <div
-        className="absolute inset-x-0 top-0 aspect-[2/2.85] overflow-visible"
+        className="absolute inset-0 overflow-visible"
         style={{
-          transformOrigin: "50% 90%",
+          transformOrigin: "50% 92%",
           transform: active
-            ? "translateZ(38px) translateY(-10px) translateX(4px) scale(1.06)"
+            ? "translateZ(41px) translateY(-10px) translateX(3px) scale(1.06)"
             : "translateZ(6px) translateY(4px) translateX(0px) scale(0.98)",
           opacity: active ? 1 : 0,
           transition: active
@@ -2460,7 +2485,7 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
             : "transform 180ms ease-in, opacity 140ms ease-in",
         }}
       >
-        <svg viewBox="0 0 100 142.5" className="w-full h-full overflow-visible">
+        <svg viewBox="0 0 100 170" className="w-full h-full overflow-visible">
           {/* NHỊP 1B (215ms): 6 vết nứt chấn địa xé nét tỏa ra đúng lúc cán Đại Đao cắm đất */}
           {GLAIVE_GROUND_CRACKS.map((cr, idx) => (
             <path
@@ -2468,14 +2493,14 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
               d={cr.d}
               fill="none"
               stroke="#FFE399"
-              strokeWidth="1.15"
+              strokeWidth="1.2"
               strokeLinecap="round"
               strokeLinejoin="round"
               pathLength={1}
               strokeDasharray={1}
               strokeDashoffset={active ? 0 : 1}
               style={{
-                opacity: active ? 0.9 : 0,
+                opacity: active ? 0.92 : 0,
                 filter: "drop-shadow(0 0 4px rgba(255,152,48,0.85))",
                 transition: active
                   ? `stroke-dashoffset 220ms cubic-bezier(0.22, 1, 0.36, 1) ${cr.delay}, opacity 120ms ease-out ${cr.delay}`
@@ -2488,7 +2513,6 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
           <g className={active ? "dvkt-lightning-pulse" : ""}>
             {THAN_TOC_LIGHTNING_BOLTS.map((bolt, idx) => (
               <g key={idx}>
-                {/* Viền hào quang sấm vàng */}
                 <path
                   d={bolt.d}
                   fill="none"
@@ -2506,7 +2530,6 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
                       : "stroke-dashoffset 140ms ease-in, opacity 100ms ease-in",
                   }}
                 />
-                {/* Lõi tia chớp trắng vàng sắc bén */}
                 <path
                   d={bolt.d}
                   fill="none"
@@ -2531,95 +2554,104 @@ function QuangTrungGlaiveDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          NHỊP 1A & 3B (Z = 48px): CÂY ĐẠI ĐAO CẮM CHẤN ĐỊA
+          NHỊP 1A & 3B (Z = 52px): CÂY ĐẠI ĐAO CẮM CHẤN ĐỊA (CÓ PARALLAX TRUNG GIAN RIÊNG)
           + TÔ VIỀN PHÁT SÁNG TOÀN CHU VI LƯỠI ĐAO, KHỚP ĐẦU RỒNG & THÂN CÁN SẮT
           ------------------------------------------------------------------- */}
       <div
-        className="absolute inset-x-0 top-0 aspect-[2/2.85] overflow-visible"
+        className="absolute inset-0 overflow-visible"
         style={{
-          transformOrigin: "50% 90%",
-          transform: active
-            ? "translateZ(48px) translateY(-10px) translateX(4px) scale(1.06)"
-            : "translateZ(48px) translateY(-48px) translateX(4px) scale(1.06)",
-          opacity: active ? 1 : 0,
-          transition: active
-            ? "transform 250ms cubic-bezier(0.2, 0.95, 0.3, 1) 20ms, opacity 150ms ease-out 20ms"
-            : "transform 190ms ease-in, opacity 140ms ease-in",
+          transformStyle: "preserve-3d",
+          transform:
+            "translateZ(52px) translate3d(var(--aura-px-x, 0px), var(--aura-px-y, 0px), 0px)",
         }}
       >
-        <img
-          src="/images/cutouts/quang-trung-glaive.webp"
-          alt=""
-          draggable={false}
-          className="w-full h-full object-cover object-top drop-shadow-[0_14px_18px_rgba(0,0,0,0.72)]"
-        />
-
-        {/* Lớp SVG tô viền phát sáng toàn bộ cây Đại Đao (vừa cắm xong là viền quang năng chạy dọc lưỡi & cán!) */}
-        <svg
-          viewBox="0 0 100 142.5"
-          className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+        <div
+          className="absolute inset-0 overflow-visible"
+          style={{
+            transformOrigin: "50% 92%",
+            transform: active
+              ? "translateY(-10px) translateX(3px) scale(1.06)"
+              : "translateY(-50px) translateX(3px) scale(1.06)",
+            opacity: active ? 1 : 0,
+            transition: active
+              ? "transform 250ms cubic-bezier(0.2, 0.95, 0.3, 1) 20ms, opacity 150ms ease-out 20ms"
+              : "transform 190ms ease-in, opacity 140ms ease-in",
+          }}
         >
-          {/* 1. Tô viền kín toàn bộ chu vi lưỡi cong Đại Đao (từ khớp rồng → sống đao → mũi nhọn → ngạnh câu → chuôi) */}
-          <path
-            d="M 64.9 33.8 Q 65.4 20.5 62.6 11.4 Q 59.8 4.8 55.8 4.1 Q 58.6 8.2 59.7 13.3 L 58.3 13.9 Q 61.3 21.8 61.8 33.8"
-            fill="none"
-            stroke="#FFF6CE"
-            strokeWidth="1.45"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength={1}
-            strokeDasharray={1}
-            strokeDashoffset={active ? 0 : 1}
-            style={{
-              opacity: active ? 0.96 : 0,
-              filter: "drop-shadow(0 0 5px rgba(255,224,126,0.95))",
-              transition: active
-                ? "stroke-dashoffset 440ms cubic-bezier(0.22, 1, 0.36, 1) 260ms, opacity 140ms ease-out 260ms"
-                : "stroke-dashoffset 140ms ease-in, opacity 110ms ease-in",
-            }}
+          <img
+            src="/images/cutouts/quang-trung-glaive.webp"
+            alt=""
+            draggable={false}
+            className="w-full h-full object-cover object-center drop-shadow-[0_14px_18px_rgba(0,0,0,0.72)]"
           />
 
-          {/* 2. Đường gân quang năng chạy dọc từ họng đầu rồng xuống hết thân cán sắt tới điểm nứt đất */}
-          <path
-            d="M 64.0 41.2 L 64.0 120.4"
-            fill="none"
-            stroke="#FFE082"
-            strokeWidth="1.15"
-            strokeLinecap="round"
-            pathLength={1}
-            strokeDasharray={1}
-            strokeDashoffset={active ? 0 : 1}
-            style={{
-              opacity: active ? 0.85 : 0,
-              filter: "drop-shadow(0 0 4px rgba(255,180,58,0.9))",
-              transition: active
-                ? "stroke-dashoffset 360ms cubic-bezier(0.22, 1, 0.36, 1) 360ms, opacity 140ms ease-out 360ms"
-                : "stroke-dashoffset 140ms ease-in, opacity 100ms ease-in",
-            }}
-          />
-
-          {/* 3. Viền hào quang bật sáng ngay khớp Đầu Rồng ngậm lưỡi Đại Đao */}
-          <g transform="translate(63.7 37.6)">
-            <ellipse
-              cx="0"
-              cy="0"
-              rx="3.2"
-              ry="4.2"
+          {/* Lớp SVG tô viền phát sáng toàn bộ cây Đại Đao trên viewBox 100 x 170 */}
+          <svg
+            viewBox="0 0 100 170"
+            className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+          >
+            {/* 1. Tô viền kín toàn bộ chu vi lưỡi cong Đại Đao */}
+            <path
+              d="M 68.1 40.3 Q 68.6 24.5 65.2 13.6 Q 61.8 5.7 57.0 4.9 Q 60.4 9.8 61.7 15.8 L 60.0 16.6 Q 63.6 26.0 64.2 40.3"
               fill="none"
-              stroke="#FFE696"
-              strokeWidth="1.1"
+              stroke="#FFF6CE"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={1}
+              strokeDasharray={1}
+              strokeDashoffset={active ? 0 : 1}
               style={{
-                transformOrigin: "0px 0px",
-                transform: active ? "scale(1)" : "scale(0)",
-                opacity: active ? 0.9 : 0,
-                filter: "drop-shadow(0 0 6px rgba(255,212,92,0.95))",
+                opacity: active ? 0.96 : 0,
+                filter: "drop-shadow(0 0 5px rgba(255,224,126,0.95))",
                 transition: active
-                  ? "transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 420ms, opacity 160ms ease-out 420ms"
-                  : "transform 130ms ease-in, opacity 100ms ease-in",
+                  ? "stroke-dashoffset 440ms cubic-bezier(0.22, 1, 0.36, 1) 260ms, opacity 140ms ease-out 260ms"
+                  : "stroke-dashoffset 140ms ease-in, opacity 110ms ease-in",
               }}
             />
-          </g>
-        </svg>
+
+            {/* 2. Đường gân quang năng chạy dọc từ họng đầu rồng xuống hết thân cán sắt tới điểm nứt đất */}
+            <path
+              d="M 66.8 49.2 L 66.8 144.0"
+              fill="none"
+              stroke="#FFE082"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              pathLength={1}
+              strokeDasharray={1}
+              strokeDashoffset={active ? 0 : 1}
+              style={{
+                opacity: active ? 0.88 : 0,
+                filter: "drop-shadow(0 0 4px rgba(255,180,58,0.9))",
+                transition: active
+                  ? "stroke-dashoffset 360ms cubic-bezier(0.22, 1, 0.36, 1) 360ms, opacity 140ms ease-out 360ms"
+                  : "stroke-dashoffset 140ms ease-in, opacity 100ms ease-in",
+              }}
+            />
+
+            {/* 3. Viền hào quang bật sáng ngay khớp Đầu Rồng ngậm lưỡi Đại Đao */}
+            <g transform="translate(66.5 44.9)">
+              <ellipse
+                cx="0"
+                cy="0"
+                rx="3.8"
+                ry="5.0"
+                fill="none"
+                stroke="#FFE696"
+                strokeWidth="1.15"
+                style={{
+                  transformOrigin: "0px 0px",
+                  transform: active ? "scale(1)" : "scale(0)",
+                  opacity: active ? 0.92 : 0,
+                  filter: "drop-shadow(0 0 6px rgba(255,212,92,0.95))",
+                  transition: active
+                    ? "transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1) 420ms, opacity 160ms ease-out 420ms"
+                    : "transform 130ms ease-in, opacity 100ms ease-in",
+                }}
+              />
+            </g>
+          </svg>
+        </div>
       </div>
     </div>
   );
@@ -2639,7 +2671,7 @@ export function QuangTrungForegroundShockwave({ active }: { active: boolean }) {
     >
       {/* Vòng sóng xung kích chấn địa bung mạnh ngay điểm cắm cán Đại Đao */}
       <div
-        className="absolute left-[42%] bottom-[9.5%] w-[44%] h-[36px] flex items-center justify-center"
+        className="absolute left-[45%] bottom-[10.5%] w-[44%] h-[36px] flex items-center justify-center"
         style={{ transform: "rotateX(70deg)" }}
       >
         <span
@@ -2687,39 +2719,40 @@ export function QuangTrungForegroundShockwave({ active }: { active: boolean }) {
      & các hạt tinh tú 4 cánh lấp lánh trôi thanh tao ở tiền cảnh
    ========================================================================== */
 
-// Nhịp 2B: Nét kiến trúc 3 tầng mái đao cong & vòm cổng Hoàng Thành Thăng Long (khớp viewBox 100 x 142.5)
+// Nhịp 2B: Nét kiến trúc 3 tầng mái đao cong & vòm cổng Hoàng Thành Thăng Long
+// (Khớp chuẩn tỉ lệ thẻ Full-Height 1:1.70 — viewBox="0 0 100 170" với object-cover object-center)
 const PALACE_GOLDEN_EAVES = [
   // Tầng 1A: Vòm cổng Đoan Môn
   {
-    d: "M 41.2 76.2 L 41.2 60.5 Q 45.2 54.0 49.2 60.5 L 49.2 75.2",
+    d: "M 41.1 77.2 L 41.1 61.2 Q 45.1 54.6 49.2 61.2 L 49.2 76.0",
     delay: "340ms",
     dur: "340ms",
     width: 1.05,
   },
   // Tầng 1B: Đường tường thành uốn cong lên bệ lầu
   {
-    d: "M 18.2 54.4 L 28.0 55.0 Q 33.4 54.2 36.4 48.0 L 51.4 50.2",
+    d: "M 17.8 55.1 L 27.7 55.7 Q 33.2 54.9 36.3 48.6 L 51.4 50.8",
     delay: "400ms",
     dur: "360ms",
     width: 1.15,
   },
   // Tầng 2: Mái đao cong tầng giữa vươn rộng hai bên
   {
-    d: "M 22.0 40.8 Q 29.8 42.2 37.2 37.8 Q 45.6 40.2 55.0 42.4",
+    d: "M 21.7 41.3 Q 29.6 42.7 37.0 38.2 Q 45.5 40.7 55.2 42.9",
     delay: "470ms",
     dur: "360ms",
     width: 1.25,
   },
   // Tầng 3: Mái đao cong lầu thượng & nóc đỉnh Hoàng Thành
   {
-    d: "M 30.3 34.4 Q 35.0 32.0 38.8 30.6 Q 43.4 32.2 48.5 35.6 M 32.0 36.4 Q 38.8 34.8 46.8 37.2",
+    d: "M 30.0 34.8 Q 34.8 32.4 38.7 31.0 Q 43.4 32.6 48.6 36.2 M 31.8 36.9 Q 38.7 35.3 46.8 37.7",
     delay: "540ms",
     dur: "360ms",
     width: 1.3,
   },
 ];
 
-// 9 tia nhật quang dịu mảnh tỏa ra phía sau Mặt Trời Hồng Đức (tâm 39.2, 27.6)
+// 9 tia nhật quang dịu mảnh tỏa ra phía sau Mặt Trời Hồng Đức (tâm 38.7, 28.4)
 const HONG_DUC_SUN_RAYS = [-68, -51, -34, -17, 0, 17, 34, 51, 68];
 
 // Nhịp 3: Hai chòm sao Tao Đàn Nhị Thập Bát Tú đối xứng trên không gian viewBox 260 x 340
@@ -2975,22 +3008,23 @@ function LeThanhTongHongDucDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          NHỊP 2A (Z = 25px | 240ms): MẶT TRỜI HỒNG ĐỨC MỌC NHÔ SAU ĐỈNH MÁI TẦNG 3 HOÀNG THÀNH
+          NHỊP 2A (Z = 29px | 220ms): MẶT TRỜI HỒNG ĐỨC MỌC NHÔ SAU ĐỈNH MÁI TẦNG 3 HOÀNG THÀNH
+          (Khớp chuẩn khung thẻ Full-Height 1:1.70 — viewBox="0 0 100 170")
           ------------------------------------------------------------------- */}
       <div
-        className="absolute inset-x-0 top-0 aspect-[2/2.85] overflow-visible"
+        className="absolute inset-0 overflow-visible"
         style={{
-          transformOrigin: "50% 90%",
+          transformOrigin: "50% 92%",
           transform: active
-            ? "translateZ(25px) translateY(-14px) translateX(-4px) scale(1.1)"
-            : "translateZ(6px) translateY(16px) translateX(-4px) scale(0.95)",
+            ? "translateZ(29px) translateY(-14px) translateX(-4px) scale(1.08)"
+            : "translateZ(6px) translateY(18px) translateX(-4px) scale(0.94)",
           opacity: active ? 1 : 0,
           transition: active
             ? "transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 220ms, opacity 360ms ease-out 220ms"
             : "transform 220ms ease-in, opacity 160ms ease-in",
         }}
       >
-        <svg viewBox="0 0 100 142.5" className="w-full h-full overflow-visible">
+        <svg viewBox="0 0 100 170" className="w-full h-full overflow-visible">
           <defs>
             <radialGradient id="ltt-sun-disc" cx="50%" cy="45%" r="55%">
               <stop offset="0%" stopColor="#FFFCE6" />
@@ -3003,15 +3037,15 @@ function LeThanhTongHongDucDiorama({ active }: { active: boolean }) {
           {HONG_DUC_SUN_RAYS.map((deg, idx) => (
             <line
               key={idx}
-              x1="39.2"
-              y1="28.0"
-              x2="39.2"
+              x1="38.7"
+              y1="28.4"
+              x2="38.7"
               y2="5.5"
               stroke="#FFE79E"
               strokeWidth={idx === 4 ? "1.1" : "0.75"}
-              strokeOpacity="0.62"
+              strokeOpacity="0.65"
               strokeLinecap="round"
-              transform={`rotate(${deg} 39.2 28.0)`}
+              transform={`rotate(${deg} 38.7 28.4)`}
               pathLength={1}
               strokeDasharray={1}
               strokeDashoffset={active ? 0 : 1}
@@ -3025,56 +3059,57 @@ function LeThanhTongHongDucDiorama({ active }: { active: boolean }) {
 
           {/* Vầng Mặt Trời Hồng Đức rạng rỡ ngay sau mái lầu tầng 3 */}
           <circle
-            cx="39.2"
-            cy="28.0"
+            cx="38.7"
+            cy="28.4"
             r="10.8"
             fill="url(#ltt-sun-disc)"
             style={{
-              filter: "drop-shadow(0 0 10px rgba(255, 206, 92, 0.82))",
+              filter: "drop-shadow(0 0 10px rgba(255, 206, 92, 0.85))",
             }}
           />
           <circle
-            cx="39.2"
-            cy="28.0"
+            cx="38.7"
+            cy="28.4"
             r="13.4"
             fill="none"
             stroke="#FFE9A3"
             strokeWidth="0.65"
-            strokeOpacity="0.55"
+            strokeOpacity="0.58"
           />
         </svg>
       </div>
 
       {/* -------------------------------------------------------------------
-          NHỊP 2B (Z = 31px | 130–680ms): HOÀNG THÀNH THĂNG LONG 3 TẦNG MỌC LÊN
+          NHỊP 2B (Z = 42px | 130–680ms): HOÀNG THÀNH THĂNG LONG 3 TẦNG MỌC LÊN
           + TÔ VIỀN KIẾN TRÚC MÁI ĐAO CONG & VÒM CỔNG ĐOAN MÔN ÁNH VÀNG KIM TỪ DƯỚI LÊN
+          (Có Parallax trung gian tách bạch giữa Mặt Trời Z=29px và Hoàng Đế Z=66px)
           ------------------------------------------------------------------- */}
       <div
-        className="absolute inset-x-0 top-0 aspect-[2/2.85] overflow-visible"
+        className="absolute inset-0 overflow-visible"
         style={{
-          transformOrigin: "50% 90%",
+          transformOrigin: "50% 92%",
           transform: active
-            ? "translateZ(31px) translateY(-14px) translateX(-4px) scale(1.1)"
-            : "translateZ(6px) translateY(20px) translateX(2px) scale(0.98)",
+            ? "translateZ(42px) translate3d(calc(-4px + var(--aura-px-x, 0px)), calc(-14px + var(--aura-px-y, 0px)), 0px) scale(1.08)"
+            : "translateZ(6px) translate3d(2px, 20px, 0px) scale(0.96)",
           clipPath: active
             ? "inset(0% 0% 0% 0%)"
-            : "inset(44% 0% 42% 0%)",
+            : "inset(48% 0% 42% 0%)",
           opacity: active ? 1 : 0,
           transition: active
-            ? "transform 540ms cubic-bezier(0.22, 1, 0.36, 1) 130ms, clip-path 540ms cubic-bezier(0.22, 1, 0.36, 1) 130ms, opacity 240ms ease-out 130ms"
-            : "transform 220ms ease-in, clip-path 200ms ease-in, opacity 150ms ease-in",
+            ? "clip-path 540ms cubic-bezier(0.22, 1, 0.36, 1) 130ms, opacity 240ms ease-out 130ms"
+            : "clip-path 200ms ease-in, opacity 150ms ease-in",
         }}
       >
         <img
           src="/images/cutouts/le-thanh-tong-palace.webp"
           alt=""
           draggable={false}
-          className="w-full h-full object-cover object-top drop-shadow-[0_14px_18px_rgba(0,0,0,0.68)]"
+          className="w-full h-full object-cover object-center drop-shadow-[0_14px_18px_rgba(0,0,0,0.68)]"
         />
 
         {/* Lớp SVG tô viền phát sáng 3 tầng mái đao cong & vòm cổng thành từ tầng 1 → tầng 3 */}
         <svg
-          viewBox="0 0 100 142.5"
+          viewBox="0 0 100 170"
           className={`absolute inset-0 w-full h-full overflow-visible pointer-events-none ${
             active ? "dvkt-inscription-pulse" : ""
           }`}
@@ -3092,7 +3127,7 @@ function LeThanhTongHongDucDiorama({ active }: { active: boolean }) {
               strokeDasharray={1}
               strokeDashoffset={active ? 0 : 1}
               style={{
-                opacity: active ? 0.94 : 0,
+                opacity: active ? 0.95 : 0,
                 transition: active
                   ? `stroke-dashoffset ${eave.dur} cubic-bezier(0.22, 1, 0.36, 1) ${eave.delay}, opacity 140ms ease-out ${eave.delay}`
                   : "stroke-dashoffset 150ms ease-in, opacity 110ms ease-in",
@@ -3103,12 +3138,12 @@ function LeThanhTongHongDucDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          NHỊP 3 (Z = 40px | 480–980ms): CHÒM SAO TAO ĐÀN NHỊ THẬP BÁT TÚ
+          NHỊP 3 (Z = 50px | 480–980ms): CHÒM SAO TAO ĐÀN NHỊ THẬP BÁT TÚ
           (Các ngôi sao 4 cánh bật sáng tuần tự rồi tự kết nối tinh đồ ánh kim)
           ------------------------------------------------------------------- */}
       <div
         className="absolute inset-x-[-14%] top-[-9%] bottom-[4%] overflow-visible"
-        style={{ transform: "translateZ(40px) translateY(-10px)" }}
+        style={{ transform: "translateZ(50px) translateY(-10px)" }}
       >
         <svg viewBox="0 0 260 340" className="w-full h-full overflow-visible">
           {/* Các sợi chỉ tinh đồ ánh kim vẽ nét nối liền các vì sao */}
@@ -3125,8 +3160,8 @@ function LeThanhTongHongDucDiorama({ active }: { active: boolean }) {
               pathLength={1}
               strokeDashoffset={active ? 0 : 1}
               style={{
-                opacity: active ? 0.72 : 0,
-                filter: "drop-shadow(0 0 4px rgba(255,214,102,0.75))",
+                opacity: active ? 0.76 : 0,
+                filter: "drop-shadow(0 0 4px rgba(255,214,102,0.78))",
                 transition: active
                   ? `stroke-dashoffset ${link.dur} cubic-bezier(0.22, 1, 0.36, 1) ${link.delay}, opacity 160ms ease-out ${link.delay}`
                   : "stroke-dashoffset 160ms ease-in, opacity 120ms ease-in",
@@ -3168,11 +3203,11 @@ function LeThanhTongHongDucDiorama({ active }: { active: boolean }) {
       </div>
 
       {/* -------------------------------------------------------------------
-          NHỊP 4A (Z = 46px | 790ms): ẤN HIỆU HOÀNG GIA "HỒNG ĐỨC" GÓC TRÊN PHẢI
+          NHỊP 4A (Z = 54px | 790ms): ẤN HIỆU HOÀNG GIA "HỒNG ĐỨC" GÓC TRÊN PHẢI
           ------------------------------------------------------------------- */}
       <div
         className="absolute inset-x-[-14%] top-[-9%] bottom-[4%] overflow-visible"
-        style={{ transform: "translateZ(46px) translateY(-10px)" }}
+        style={{ transform: "translateZ(54px) translateY(-10px)" }}
       >
         <div
           className="absolute right-[7%] top-[9%]"
